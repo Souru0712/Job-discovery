@@ -1,0 +1,10 @@
+# How evidence becomes a score. Every number is a judgement, not a measured value; see ADR-007 for the reasoning.
+# Changing one creates a new scoring version. Earlier evaluations keep the version they were made with.
+# Weights are relative: only their proportions matter.
+
+overall: {preference: 0.5, qualification: 0.5}
+qualification: {skills: 0.8, experience_years: 0.2}
+importance: {required: 1.0, unspecified: 0.7, preferred: 0.3}
+
+assumed_proficiency: 2 # used when an advert names a skill without a level
+no_evidence_factor: 0.5 # credit multiplier for a skill claimed without evidence

@@ -1,0 +1,24 @@
+# Secrets and private data
+.env
+config/profile.yaml
+config/preferences.yaml
+
+# Generated data
+data/
+exports/
+logs/
+*.duckdb
+*.duckdb.wal
+
+# Python and dbt
+.venv/
+__pycache__/
+*.egg-info/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/

@@ -1,0 +1,12 @@
+# SAMPLE DATA. Invented values for development, not a real person's qualifications.
+# Copy to profile.yaml (ignored by Git) and edit.
+#
+# proficiency: 1 beginner, 2 intermediate, 3 advanced, 4 expert
+# evidence: project, job or certificate that demonstrates the skill; omit it when there is none
+
+total_experience_years: 2
+skills:
+  - {skill: python, proficiency: 2, years: 2, evidence: "Sample project A"}
+  - {skill: sql, proficiency: 3, years: 2, evidence: "Sample project B"}
+  - {skill: apache_spark, proficiency: 1, years: 0.5, evidence: "Sample course"}
+  - {skill: docker, proficiency: 2}

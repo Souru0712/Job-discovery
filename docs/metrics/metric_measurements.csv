@@ -1,0 +1,122 @@
+measurement_id,metric_key,measured_on,code_version,attempt,dataset_kind,dataset_jobs,environment,configuration,value,unit,method,decision,notes
+1,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_evaluations_ranking,135.71,ms,tests/performance/index_spike.py,schema v1,top 50 ranked open jobs
+2,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_evaluations_ranking,6140,pages,tests/performance/index_spike.py,schema v1,top 50 ranked open jobs
+3,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_evaluations_ranking,1.627,ms,tests/performance/index_spike.py,schema v1,top 50 ranked open jobs
+4,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_evaluations_ranking,281,pages,tests/performance/index_spike.py,schema v1,top 50 ranked open jobs
+5,index_size_mb,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,ix_evaluations_ranking,12.1,MB,tests/performance/index_spike.py,schema v1,size after load
+6,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_candidate_snapshots,5.01,ms,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+7,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_candidate_snapshots,3505,pages,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+8,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_candidate_snapshots,3.598,ms,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+9,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_candidate_snapshots,2505,pages,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+10,index_size_mb,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,ix_candidate_snapshots,12.0,MB,tests/performance/index_spike.py,ADR-005,size after load
+11,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_job_listings_company_title,10.761,ms,tests/performance/index_spike.py,schema v1,dedup candidates for one company and title
+12,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_job_listings_company_title,1055,pages,tests/performance/index_spike.py,schema v1,dedup candidates for one company and title
+13,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_job_listings_company_title,0.034,ms,tests/performance/index_spike.py,schema v1,dedup candidates for one company and title
+14,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_job_listings_company_title,4,pages,tests/performance/index_spike.py,schema v1,dedup candidates for one company and title
+15,index_size_mb,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,ix_job_listings_company_title,5.1,MB,tests/performance/index_spike.py,schema v1,size after load
+16,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_source_listings_job,11.446,ms,tests/performance/index_spike.py,schema v1,all adverts of 50 jobs
+17,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_source_listings_job,1163,pages,tests/performance/index_spike.py,schema v1,all adverts of 50 jobs
+18,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_source_listings_job,0.038,ms,tests/performance/index_spike.py,schema v1,all adverts of 50 jobs
+19,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_source_listings_job,3,pages,tests/performance/index_spike.py,schema v1,all adverts of 50 jobs
+20,index_size_mb,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,ix_source_listings_job,2.2,MB,tests/performance/index_spike.py,schema v1,size after load
+21,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_candidate_open,0.521,ms,tests/performance/index_spike.py,schema v1,open listings of one board
+22,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_candidate_open,505,pages,tests/performance/index_spike.py,schema v1,open listings of one board
+23,query_latency_ms,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_candidate_open,0.338,ms,tests/performance/index_spike.py,schema v1,open listings of one board
+24,query_buffers,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_candidate_open,336,pages,tests/performance/index_spike.py,schema v1,open listings of one board
+25,index_size_mb,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,ix_candidate_open,0.5,MB,tests/performance/index_spike.py,schema v1,size after load
+26,bulk_insert_seconds,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,with ix_candidate_snapshots,1.307,s,tests/performance/index_spike.py,ADR-005,"20,000 snapshots"
+27,bulk_insert_seconds,2026-12-26,design (no commit),1,synthetic,100000,laptop-embedded-pg16,without ix_candidate_snapshots,1.206,s,tests/performance/index_spike.py,ADR-005,"20,000 snapshots"
+28,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_evaluations_ranking,129.574,ms,tests/performance/index_spike.py,schema v1,top 50 ranked open jobs
+29,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_evaluations_ranking,6140,pages,tests/performance/index_spike.py,schema v1,top 50 ranked open jobs
+30,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_evaluations_ranking,1.704,ms,tests/performance/index_spike.py,schema v1,top 50 ranked open jobs
+31,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_evaluations_ranking,281,pages,tests/performance/index_spike.py,schema v1,top 50 ranked open jobs
+32,index_size_mb,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,ix_evaluations_ranking,12.1,MB,tests/performance/index_spike.py,schema v1,size after load
+33,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_job_listings_company_title,10.455,ms,tests/performance/index_spike.py,schema v1,dedup candidates for one company and title
+34,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_job_listings_company_title,1055,pages,tests/performance/index_spike.py,schema v1,dedup candidates for one company and title
+35,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_job_listings_company_title,0.035,ms,tests/performance/index_spike.py,schema v1,dedup candidates for one company and title
+36,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_job_listings_company_title,4,pages,tests/performance/index_spike.py,schema v1,dedup candidates for one company and title
+37,index_size_mb,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,ix_job_listings_company_title,5.1,MB,tests/performance/index_spike.py,schema v1,size after load
+38,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_source_listings_job,12.378,ms,tests/performance/index_spike.py,schema v1,all adverts of 50 jobs
+39,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_source_listings_job,1163,pages,tests/performance/index_spike.py,schema v1,all adverts of 50 jobs
+40,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_source_listings_job,0.045,ms,tests/performance/index_spike.py,schema v1,all adverts of 50 jobs
+41,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_source_listings_job,3,pages,tests/performance/index_spike.py,schema v1,all adverts of 50 jobs
+42,index_size_mb,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,ix_source_listings_job,2.2,MB,tests/performance/index_spike.py,schema v1,size after load
+43,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_candidate_open,0.796,ms,tests/performance/index_spike.py,schema v1,open listings of one board
+44,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_candidate_open,505,pages,tests/performance/index_spike.py,schema v1,open listings of one board
+45,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_candidate_open,0.435,ms,tests/performance/index_spike.py,schema v1,open listings of one board
+46,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_candidate_open,336,pages,tests/performance/index_spike.py,schema v1,open listings of one board
+47,index_size_mb,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,ix_candidate_open,0.5,MB,tests/performance/index_spike.py,schema v1,size after load
+48,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_candidate_snapshots,5.167,ms,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+49,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_candidate_snapshots,3505,pages,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+50,query_latency_ms,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_candidate_snapshots,2.362,ms,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+51,query_buffers,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_candidate_snapshots,2505,pages,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+52,index_size_mb,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,ix_candidate_snapshots,9.0,MB,tests/performance/index_spike.py,ADR-005,size after load
+53,bulk_insert_seconds,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,without ix_candidate_snapshots,1.054,s,tests/performance/index_spike.py,ADR-005,"20,000 snapshots"
+54,bulk_insert_seconds,2026-12-26,design (no commit),2,synthetic,100000,laptop-embedded-pg16,with ix_candidate_snapshots,1.552,s,tests/performance/index_spike.py,ADR-005,"20,000 snapshots"
+55,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_evaluations_ranking,101.455,ms,tests/performance/index_spike.py,"kept, E-008",top 50 ranked open jobs
+56,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_evaluations_ranking,6642,pages,tests/performance/index_spike.py,"kept, E-008",top 50 ranked open jobs
+57,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_evaluations_ranking,0.665,ms,tests/performance/index_spike.py,"kept, E-008",top 50 ranked open jobs
+58,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_evaluations_ranking,281,pages,tests/performance/index_spike.py,"kept, E-008",top 50 ranked open jobs
+59,index_size_mb,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,ix_evaluations_ranking,18.2,MB,tests/performance/index_spike.py,"kept, E-008",size after load
+60,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_job_listings_company_title,10.944,ms,tests/performance/index_spike.py,"kept, E-008",dedup candidates for one company and title
+61,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_job_listings_company_title,1055,pages,tests/performance/index_spike.py,"kept, E-008",dedup candidates for one company and title
+62,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_job_listings_company_title,0.028,ms,tests/performance/index_spike.py,"kept, E-008",dedup candidates for one company and title
+63,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_job_listings_company_title,4,pages,tests/performance/index_spike.py,"kept, E-008",dedup candidates for one company and title
+64,index_size_mb,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,ix_job_listings_company_title,5.1,MB,tests/performance/index_spike.py,"kept, E-008",size after load
+65,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_source_listings_job,12.863,ms,tests/performance/index_spike.py,"kept, E-008",all adverts of 50 jobs
+66,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_source_listings_job,1163,pages,tests/performance/index_spike.py,"kept, E-008",all adverts of 50 jobs
+67,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_source_listings_job,0.045,ms,tests/performance/index_spike.py,"kept, E-008",all adverts of 50 jobs
+68,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_source_listings_job,3,pages,tests/performance/index_spike.py,"kept, E-008",all adverts of 50 jobs
+69,index_size_mb,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,ix_source_listings_job,2.2,MB,tests/performance/index_spike.py,"kept, E-008",size after load
+70,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_candidate_open,0.797,ms,tests/performance/index_spike.py,not added,open listings of one board
+71,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_candidate_open,505,pages,tests/performance/index_spike.py,not added,open listings of one board
+72,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_candidate_open,0.441,ms,tests/performance/index_spike.py,not added,open listings of one board
+73,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_candidate_open,336,pages,tests/performance/index_spike.py,not added,open listings of one board
+74,index_size_mb,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,ix_candidate_open,0.5,MB,tests/performance/index_spike.py,not added,size after load
+75,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_candidate_snapshots,5.754,ms,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+76,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_candidate_snapshots,3505,pages,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+77,query_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_candidate_snapshots,2.906,ms,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+78,query_buffers,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_candidate_snapshots,2505,pages,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+79,index_size_mb,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,ix_candidate_snapshots,9.0,MB,tests/performance/index_spike.py,ADR-005,size after load
+80,bulk_insert_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,without ix_candidate_snapshots,1.062,s,tests/performance/index_spike.py,ADR-005,"20,000 snapshots"
+81,bulk_insert_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,100000,laptop-docker-pg16,with ix_candidate_snapshots,1.266,s,tests/performance/index_spike.py,ADR-005,"20,000 snapshots"
+82,connection_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,"Debian image, default settings",23.514,ms,tests/performance/infrastructure_benchmark.py,E-009,median of 50; p95 36.193
+83,round_trip_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,"Debian image, default settings",1.84,ms,tests/performance/infrastructure_benchmark.py,E-009,median of 500; p95 2.209
+84,commit_latency_ms,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,"Debian image, default settings",3.076,ms,tests/performance/infrastructure_benchmark.py,E-009,median of 200; p95 3.874
+85,migration_duration_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,"Debian image, default settings",0.686,s,tests/performance/infrastructure_benchmark.py,E-009,median of 5; maximum 0.77
+86,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_evaluations_ranking,107.558,ms,tests/performance/index_spike.py,"kept, E-008",top 50 ranked open jobs
+87,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_evaluations_ranking,6642,pages,tests/performance/index_spike.py,"kept, E-008",top 50 ranked open jobs
+88,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_evaluations_ranking,0.604,ms,tests/performance/index_spike.py,"kept, E-008",top 50 ranked open jobs
+89,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_evaluations_ranking,281,pages,tests/performance/index_spike.py,"kept, E-008",top 50 ranked open jobs
+90,index_size_mb,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,ix_evaluations_ranking,18.2,MB,tests/performance/index_spike.py,"kept, E-008",size after load
+91,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_job_listings_company_title,10.697,ms,tests/performance/index_spike.py,"kept, E-008",dedup candidates for one company and title
+92,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_job_listings_company_title,1055,pages,tests/performance/index_spike.py,"kept, E-008",dedup candidates for one company and title
+93,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_job_listings_company_title,0.031,ms,tests/performance/index_spike.py,"kept, E-008",dedup candidates for one company and title
+94,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_job_listings_company_title,4,pages,tests/performance/index_spike.py,"kept, E-008",dedup candidates for one company and title
+95,index_size_mb,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,ix_job_listings_company_title,5.1,MB,tests/performance/index_spike.py,"kept, E-008",size after load
+96,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_source_listings_job,12.459,ms,tests/performance/index_spike.py,"kept, E-008",all adverts of 50 jobs
+97,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_source_listings_job,1163,pages,tests/performance/index_spike.py,"kept, E-008",all adverts of 50 jobs
+98,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_source_listings_job,0.049,ms,tests/performance/index_spike.py,"kept, E-008",all adverts of 50 jobs
+99,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_source_listings_job,3,pages,tests/performance/index_spike.py,"kept, E-008",all adverts of 50 jobs
+100,index_size_mb,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,ix_source_listings_job,2.2,MB,tests/performance/index_spike.py,"kept, E-008",size after load
+101,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_candidate_open,0.731,ms,tests/performance/index_spike.py,not added,open listings of one board
+102,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_candidate_open,505,pages,tests/performance/index_spike.py,not added,open listings of one board
+103,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_candidate_open,0.478,ms,tests/performance/index_spike.py,not added,open listings of one board
+104,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_candidate_open,336,pages,tests/performance/index_spike.py,not added,open listings of one board
+105,index_size_mb,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,ix_candidate_open,0.5,MB,tests/performance/index_spike.py,not added,size after load
+106,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_candidate_snapshots,5.087,ms,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+107,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_candidate_snapshots,3505,pages,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+108,query_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_candidate_snapshots,4.035,ms,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+109,query_buffers,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_candidate_snapshots,2505,pages,tests/performance/index_spike.py,ADR-005,latest snapshot for every listing of one board
+110,index_size_mb,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,ix_candidate_snapshots,9.0,MB,tests/performance/index_spike.py,ADR-005,size after load
+111,bulk_insert_seconds,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,without ix_candidate_snapshots,1.048,s,tests/performance/index_spike.py,ADR-005,"20,000 snapshots"
+112,bulk_insert_seconds,2026-12-26,phase 2 (uncommitted),2,synthetic,100000,laptop-docker-pg16,with ix_candidate_snapshots,1.154,s,tests/performance/index_spike.py,ADR-005,"20,000 snapshots"
+113,connection_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,0,laptop-docker-pg16,"Debian image, default settings",22.939,ms,tests/performance/infrastructure_benchmark.py,E-009,median of 50; p95 26.707
+114,round_trip_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,0,laptop-docker-pg16,"Debian image, default settings",1.772,ms,tests/performance/infrastructure_benchmark.py,E-009,median of 500; p95 2.151
+115,commit_latency_ms,2026-12-26,phase 2 (uncommitted),2,synthetic,0,laptop-docker-pg16,"Debian image, default settings",3.142,ms,tests/performance/infrastructure_benchmark.py,E-009,median of 200; p95 3.598
+116,migration_duration_seconds,2026-12-26,phase 2 (uncommitted),2,synthetic,0,laptop-docker-pg16,"Debian image, default settings",0.74,s,tests/performance/infrastructure_benchmark.py,E-009,median of 5; maximum 0.895
+117,bulk_insert_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-throwaway,image postgres:16-alpine (16.15),8.41,s,tests/performance/image_benchmark.py,E-007,"50,000 rows with two foreign keys; 6 runs in 2 containers; range 8.28 to 9.07"
+118,bulk_insert_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-throwaway,image postgres:16.15-trixie (16.15),2.06,s,tests/performance/image_benchmark.py,E-007,"50,000 rows with two foreign keys; 6 runs in 2 containers; range 2.0 to 2.21"
+119,service_ready_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,restart,2.38,s,tools/verify_persistence.py,E-011,one run
+120,service_ready_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,down and up,4.29,s,tools/verify_persistence.py,E-011,one run
+121,service_ready_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,kill -9 with an open transaction,4.93,s,tools/verify_persistence.py,E-011,one run

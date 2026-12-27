@@ -1,0 +1,20 @@
+# Implementation roadmap
+
+Each phase ends when its exit test passes. A phase starts only after the previous one is reviewed.
+
+| Phase | Delivers | Exit test |
+|---|---|---|
+| 0–1 Design, **approved** | Requirements, schema, decisions | Your approval |
+| 2 Infrastructure, **approved** | `pyproject.toml`, lock file, Docker Compose, migrations 0001 and 0002, settings, YAML configuration, logging, logins | An empty machine reaches a migrated database with documented commands; schema tests pass in Docker; E-004 repeated there |
+| 3 Ingestion | Command to record permission assessments; Bronze writer and `recover_batches`; Greenhouse adapter end to end, then Lever, Ashby and CSV; Silver, closures, deduplication | Stopping the process at each step of ADR-011 loses and duplicates nothing; Silver rebuilt from Bronze is identical; a failed fetch closes nothing; a second run changes nothing |
+| 4 Evaluation | Skill list, loading of configuration versions, scoring, explanations | A stored score is reproduced from its referenced versions; property tests for S1–S7 pass; skill extraction measured on 50 labelled adverts |
+| 5 Applications | Commands for saving, status, interviews, resumes and match review | Full lifecycle from the command line; private data absent from logs |
+| 6 Analytics and schedule | Silver export, dbt models, Excel and CSV, Prefect schedule | Seven scheduled days in a row, with a missed day caught up |
+| 7 Monitoring and benchmarks | Metrics on every run, synthetic data at 10k, 100k and 1M, report | Catalog and collected metrics match; benchmarks reproducible with one command |
+| 8 Hardening | Restore drill, reviews of code, queries, security and documentation | Restore succeeds within the target; no open high-severity findings |
+
+## Order of risk
+
+1. **Text parsing.** Greenhouse gives salary and workplace type only in prose. If parsing is weak, filters and scores are weak. It is therefore measured in Phases 3 and 4, before reports are built on it.
+2. **Source access.** Terms or behaviour can change. The CSV path and separate adapters limit the damage.
+3. **Synthetic data at 1M jobs.** Repeated text compresses unrealistically well, so storage figures from it must not be presented as real.

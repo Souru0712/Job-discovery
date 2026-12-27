@@ -1,0 +1,58 @@
+metric_key,name,category,level,definition,formula,unit,measurement_method,improves_when,baseline,target,status,available_from_phase
+pipeline_duration_seconds,Pipeline execution time,performance,beginner,Wall time of one full run,finished_at - started_at,s,pipeline_runs,lower,none yet,600 for 50 boards (estimate),planned,3
+stage_duration_seconds,Stage duration,performance,beginner,"Wall time of one stage, including dbt and exports",finished_at - started_at per task,s,pipeline_tasks,lower,none yet,,planned,3
+ingestion_throughput,Ingestion throughput,performance,beginner,Records loaded to Silver per second,rows_out / duration of load_silver,records/s,pipeline_tasks,higher,none yet,,planned,3
+ingestion_latency_seconds,Ingestion latency,performance,intermediate,Delay from response to availability in Silver,load finished_at - collected_at,s,Bronze timestamp against pipeline_tasks,lower,none yet,,planned,3
+query_latency_ms,Query latency,performance,intermediate,"Median execution time of a named query, after one warm-up run",median of 7 executions,ms,"EXPLAIN (ANALYZE, BUFFERS)",lower,see metric_measurements.csv,50 for interactive queries,measured,1
+query_buffers,Query buffers,performance,advanced,8 KB pages a query touches; less noisy than time,shared hit + shared read,pages,"EXPLAIN (ANALYZE, BUFFERS)",lower,see metric_measurements.csv,,measured,1
+bulk_insert_seconds,Bulk insert time,performance,intermediate,Time to insert a fixed number of rows,median of 3 after one warm-up,s,Python timer around one statement,lower,see metric_measurements.csv,,measured,1
+backfill_duration_seconds,Backfill duration,performance,intermediate,Time to rebuild Silver from Bronze for a date range,finished_at - started_at of the backfill run,s,pipeline_runs,lower,none yet,,planned,7
+connection_latency_ms,Connection latency,performance,beginner,Time to open and authenticate one database connection,median of 50 connections,ms,tests/performance/infrastructure_benchmark.py,lower,see metric_measurements.csv,,measured,2
+round_trip_latency_ms,Round trip latency,performance,beginner,Time of SELECT 1 on an open connection,median of 500 calls,ms,tests/performance/infrastructure_benchmark.py,lower,see metric_measurements.csv,,measured,2
+commit_latency_ms,Commit latency,performance,intermediate,"Time to insert one row and commit it durably, including the write to disk",median of 200 transactions,ms,tests/performance/infrastructure_benchmark.py,lower,see metric_measurements.csv,,measured,2
+migration_duration_seconds,Migration time,performance,beginner,Time to migrate an empty database to the newest revision,median of 5 databases,s,tests/performance/infrastructure_benchmark.py,lower,see metric_measurements.csv,,measured,2
+peak_memory_mb,Peak memory,performance,intermediate,Highest resident memory of the Python process,max of samples,MB,psutil sampling in the benchmark runner,lower,none yet,6144 for the whole system,planned,7
+cpu_utilization_percent,CPU utilization,performance,intermediate,CPU time used relative to available cores,cpu time / (wall time x cores) x 100,%,psutil in the benchmark runner,context,none yet,,planned,7
+disk_io_mb,Disk I/O,performance,advanced,Bytes read and written by the process,delta of io counters,MB,psutil in the benchmark runner,lower,none yet,,planned,7
+completeness_ratio,Completeness,data_quality,beginner,Share of required values present,non-null required values / expected values,ratio,data_quality_results,higher,none yet,1.0 for required fields,planned,3
+null_rate,Null rate,data_quality,beginner,Share of missing values in an optional field,null rows / rows,ratio,SQL per field and source,context,none yet,compare with the last 7 runs,planned,3
+validity_ratio,Validity,data_quality,beginner,Share of records passing validation,records_accepted / records_fetched,ratio,ingestion_batches,higher,none yet,0.99,planned,3
+schema_compliance_ratio,Schema compliance,data_quality,intermediate,Share of records with every field and type the adapter expects,compliant records / records,ratio,Pydantic result per record,higher,none yet,0.99,planned,3
+uniqueness_ratio,Uniqueness,data_quality,beginner,Share of distinct keys,distinct keys / rows,ratio,data_quality_results,higher,none yet,1.0,planned,3
+duplicate_rate,Duplicate rate,data_quality,intermediate,Share of adverts that repeat a known job,1 - canonical jobs / adverts,ratio,SQL on source_listings,context,none yet,,planned,3
+freshness_hours,Freshness,data_quality,beginner,Time since a source was last checked successfully,now - last good batch,h,ingestion_batches,lower,none yet,48,planned,3
+salary_parse_accuracy,Accuracy: salary parsing,data_quality,advanced,Share of labelled adverts parsed correctly,correct / labelled,ratio,Hand-labelled sample,higher,none yet,0.95,planned,4
+skill_extraction_recall,Accuracy: skill extraction,data_quality,advanced,Share of labelled skills that were found,found / labelled,ratio,At least 50 hand-labelled adverts,higher,none yet,0.80,planned,4
+dedup_precision,Deduplication precision,data_quality,advanced,Share of proposed matches that are correct,true matches / proposed matches,ratio,At least 200 labelled pairs,higher,none yet,0.99 before automatic fuzzy merging,planned,4
+dedup_recall,Deduplication recall,data_quality,advanced,Share of true duplicates that were proposed,found duplicates / labelled duplicates,ratio,At least 200 labelled pairs,higher,none yet,,planned,4
+pipeline_success_rate,Pipeline success rate,reliability,beginner,Share of scheduled runs that succeeded,"succeeded / finished runs, benchmarks excluded",ratio,pipeline_runs,higher,none yet,0.95 over 30 days,planned,6
+pipeline_failure_rate,Failure rate,reliability,beginner,Share of scheduled runs that failed or were partial,(failed + partial) / finished runs,ratio,pipeline_runs,lower,none yet,0.05 over 30 days,planned,6
+retry_rate,Retry rate,reliability,intermediate,Share of tasks that needed more than one attempt,tasks with attempt > 1 / tasks,ratio,pipeline_tasks,lower,none yet,,planned,6
+mttr_hours,Mean time to recovery,reliability,intermediate,Average time from a failed run to the next success,mean(next success - failure),h,pipeline_runs,lower,none yet,24,planned,6
+sla_compliance,SLA compliance,reliability,intermediate,Share of days with fresh Gold data by the agreed time,days on time / days,ratio,pipeline_runs,higher,none yet,0.95,planned,6
+service_ready_seconds,Database recovery after interruption,reliability,intermediate,Time from interrupting the database container until a query succeeds,wall time per step,s,tools/verify_persistence.py,lower,see metric_measurements.csv,60 (estimate),measured,2
+rto_minutes,Recovery time,reliability,advanced,Time to restore a working system from backup,measured in a restore drill,min,Restore drill,lower,none yet,30,planned,8
+rpo_hours,Recovery point,reliability,advanced,Largest possible loss of application data,time between good backups,h,Backup timestamps,lower,none yet,24,planned,8
+dataset_rows,Data volume,scalability,beginner,Rows per table,count(*),rows,SQL,context,none yet,,planned,3
+storage_bytes_per_record,Storage per record,scalability,intermediate,Bytes stored per record and layer,bytes / records,bytes,File and relation sizes,lower,none yet,,planned,3
+storage_growth_mb_per_day,Storage growth,scalability,intermediate,Daily growth per layer,size today - size yesterday,MB/day,File and relation sizes,lower,none yet,,planned,6
+index_size_mb,Index size,scalability,intermediate,Disk space of an index,pg_relation_size,MB,SQL,lower,see metric_measurements.csv,,measured,1
+partition_skew,Partition distribution and skew,scalability,advanced,Largest partition relative to the median,max size / median size,ratio,Bronze file sizes,lower,none yet,,planned,7
+query_scaling_factor,Query scaling,scalability,advanced,Growth of query time against growth of data,(latency at 10n / latency at n) / 10,ratio,"Benchmarks at 10k, 100k and 1M",lower,none yet,below 1,planned,7
+backfill_throughput,Backfill throughput,scalability,advanced,Records rebuilt per second,records / backfill duration,records/s,pipeline_tasks,higher,none yet,,planned,7
+cpu_seconds_per_1k_records,"CPU per 1,000 records",cost,intermediate,"Processor time used per 1,000 records",cpu seconds / records x 1000,s,psutil in the benchmark runner,lower,none yet,,planned,7
+cost_per_run,Cost per successful run,cost,intermediate,Money spent per run,spend / successful runs,USD,Nothing is billed while the system is local,lower,none yet,,not_instrumented,
+storage_cost,Storage cost,cost,beginner,Money spent on storage,billed storage,USD/month,Nothing is billed while the system is local,lower,none yet,,not_instrumented,
+manual_minutes_per_week,Manual intervention time,cost,beginner,Time spent on reviews and fixes,sum of logged minutes,min/week,Logged by the user,lower,none yet,,planned,5
+time_saved_minutes,Estimated time saved,cost,intermediate,Manual search time avoided,manual baseline - current manual time,min/week,Needs a one-week baseline logged by the user before go-live,higher,none yet,,planned,5
+qualified_jobs_discovered,Qualified jobs discovered,business,beginner,New jobs that pass the filters and a chosen qualification score,count,jobs/week,job_evaluations,higher,none yet,,planned,4
+jobs_saved,Jobs saved,business,beginner,Jobs moved to saved,count of events,jobs/week,application_events,context,none yet,,planned,5
+applications_submitted,Applications submitted,business,beginner,Applications moved to applied,count of events,applications/week,application_events,context,none yet,,planned,5
+interview_conversion_rate,Interview conversion rate,business,intermediate,Share of applications that reached an interview,applications with interview / applications submitted,ratio,application_events,higher,none yet,shown from 20 applications,planned,6
+application_outcome_share,Application outcomes,business,beginner,Share of applications per final status,applications in status / finished applications,ratio,application_events,context,none yet,shown from 20 applications,planned,6
+consumer_lag,Consumer lag,distributed,advanced,Messages produced but not yet processed,latest offset - committed offset,messages,Requires a message broker,lower,none yet,,not_instrumented,
+partition_imbalance,Partition imbalance,distributed,advanced,Uneven load between partitions,max / mean records per partition,ratio,Requires a distributed engine,lower,none yet,,not_instrumented,
+shuffle_bytes,Shuffle volume,distributed,advanced,Data moved between executors,sum of shuffle writes,bytes,Requires Spark,lower,none yet,,not_instrumented,
+executor_utilization,Executor utilization,distributed,advanced,Share of executor time spent on tasks,task time / executor time,ratio,Requires Spark,higher,none yet,,not_instrumented,
+checkpoint_duration_seconds,Checkpoint duration,distributed,advanced,Time to persist streaming state,end - start,s,Requires a streaming engine,lower,none yet,,not_instrumented,
+event_processing_latency_ms,Event processing latency,distributed,advanced,Delay from event to processed result,processed_at - event_at,ms,Requires a streaming engine,lower,none yet,,not_instrumented,

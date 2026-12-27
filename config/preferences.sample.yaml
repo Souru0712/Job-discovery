@@ -1,0 +1,25 @@
+# SAMPLE DATA. Invented values for development, not a real person's preferences.
+# Copy to preferences.yaml (ignored by Git) and edit. Results based on this file are labelled as sample results.
+#
+# weight: importance relative to the other preferences; 0 switches one off.
+# scores: 1 = ideal, 0 = unwanted. Values that are not listed score 0.
+# Data an advert does not state is left out of the score and lowers its coverage.
+
+role_category:
+  weight: 3
+  scores: {data_engineer: 1.0, analytics_engineer: 0.8, data_analyst: 0.5}
+workplace_type:
+  weight: 2
+  scores: {remote: 1.0, hybrid: 0.5}
+location:
+  weight: 2
+  scores: {"Sample City": 1.0}
+salary: # annual
+  weight: 3
+  currency: USD
+  minimum: 50000
+  target: 100000
+
+# A job that fails one of these is excluded, with the reason. on_unknown: keep or exclude.
+hard_filters:
+  employment_type: {allowed: [full_time, contract], on_unknown: keep}

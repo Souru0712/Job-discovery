@@ -1,0 +1,41 @@
+# PostgreSQL for the engine. Passwords come from .env, which `python -m tools.create_env` writes.
+name: automation-engine
+
+services:
+  postgres:
+    # Debian, not Alpine: inserts with foreign keys took a quarter of the time (E-007 in the decision log).
+    # A new major version needs a dump and restore, not just a new tag.
+    image: postgres:16.15-trixie@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      # C collation sorts the same in every image; locale-dependent indexes can break when the image's C library changes.
+      # Checksums make disk corruption visible.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --data-checksums --auth-host=scram-sha-256
+    secrets: [admin_password]
+    ports:
+      - "127.0.0.1:${ENGINE_DB_PORT:-5439}:5432" # this computer only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP, because the first start runs a temporary server that answers only on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+      start_interval: 500ms
+    restart: unless-stopped
+    stop_grace_period: 60s # time to write a checkpoint before Docker kills the process
+    shm_size: 256mb # Docker's default of 64 MB is too small for parallel queries
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+
+secrets:
+  admin_password:
+    environment: ENGINE_DB_ADMIN_PASSWORD
+
+volumes:
+  pgdata:
