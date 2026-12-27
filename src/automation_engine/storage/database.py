@@ -85,6 +85,7 @@ class DatabaseStatus:
     revision: str | None
     expected_revision: str
     can_create_objects: bool
+    can_use_temporary_tables: bool
     round_trip_ms: float
 
     @property
@@ -98,6 +99,8 @@ class DatabaseStatus:
             )
         if self.can_create_objects:
             found.append("the application role can create schema objects, which it must not")
+        if not self.can_use_temporary_tables:
+            found.append("the application role lacks a privilege on the database: run `engine db bootstrap`")
         return found
 
 
@@ -109,9 +112,12 @@ def check_database(settings: Settings, expected_revision: str, wait_seconds: flo
         round_trip_ms = (time.perf_counter() - started) * 1000
         row = conn.execute(
             "SELECT current_setting('server_version'), has_schema_privilege('public', 'CREATE'), "
+            "has_database_privilege(current_database(), 'TEMPORARY'), "
             "to_regclass('alembic_version') IS NOT NULL"
         ).fetchone()
         assert row is not None  # noqa: S101 - narrows the type; the query always returns one row
-        version, can_create, is_migrated = row
+        version, can_create, can_use_temporary, is_migrated = row
         revision = conn.execute("SELECT version_num FROM alembic_version").fetchone() if is_migrated else None
-    return DatabaseStatus(version, revision[0] if revision else None, expected_revision, can_create, round_trip_ms)
+    return DatabaseStatus(
+        version, revision[0] if revision else None, expected_revision, can_create, can_use_temporary, round_trip_ms
+    )

@@ -2,7 +2,7 @@
 
 Status: accepted · 2026-12-26 · Requirements: F3, F4, N1
 
-Schema support exists since migration 0001. The Bronze writer and `recover_batches` are built in Phase 3.
+Schema support exists since migration 0001. Built in Phase 3, with the changes listed under [Amendment](#amendment-phase-3).
 
 ## Problem
 A fetch writes a Parquet file and a database row. No transaction covers both, so a crash can leave one without the other. A restored database can also be older than the files.
@@ -69,3 +69,29 @@ Several machines write to the same store, or files move to object storage, where
 
 ## In an interview
 "There is no transaction across a file system and a database, so I ordered the writes so that each crash point leaves a state I can recognize, and made each file carry its own identity."
+
+## Amendment, Phase 3
+
+Status: accepted · proposed 2026-12-26, approved 2026-12-27. Building and testing the design changed these points. The text above is the original.
+
+| Point | Original | Now | Why |
+|---|---|---|---|
+| File name | Contains `batch_key` | Also the first 16 characters of the file's SHA-256: `<board>__<batch_key>__<hash>.parquet` | Recovery can tell a complete file from a damaged one without the database |
+| Complete `.tmp` after a crash | Deleted, fetched again | Its hash is checked, and it is renamed and used | The response may no longer be available from the source |
+| Concurrent runs | Not described | One run at a time, through a lock that belongs to the database connection | A `running` batch seen while holding the lock is certainly interrupted |
+| Killed process | Not described | PostgreSQL checks once a second whether the client is still there | Without the check, its lock lasts as long as its last statement, 7 to 20 seconds in a test. With it, 0.8 seconds (E-012) |
+| Rename lost in a power failure | Not described | A `stored` or `loaded` batch whose file is still named `.tmp` gets the rename repeated | Windows does not promise that a rename is on disk when the database commits |
+| Restored database | Rows are recreated | The same, marked with `recovered_at`. An approval must cover the batch: the one in force when it was collected or, if the backup lost that, the current one | Recovery must not get around ADR-012 |
+| Order of loading | By collection time | Enforced. A batch that cannot load holds back later ones of its source, not of others | An older batch would overwrite newer values |
+| File lost for good | `stored` to `failed` | `engine batch abandon`, with a reason | Giving up data is a person's decision |
+
+**What recovery never does:** delete a file that could hold data, fetch again on its own, or replace a file. It removes a `.tmp` only if its hash is wrong or its batch is already recorded as failed.
+
+**Commands:** `engine batch recover` (also runs before every import), `engine batch verify` (compares every file with its hash and row), `engine batch list`, `engine batch abandon`.
+
+**Known limits**
+- The lock protects against a second process on the same database, not against another program changing the files.
+- `verify` reads every file, so it is a command and not part of each run. Damage to a file that is already loaded is found when someone runs it.
+- A run whose connection breaks while it is writing can leave a file for a batch that another run has meanwhile declared failed. The file is reported and kept.
+
+**Evidence:** E-012 and E-015.

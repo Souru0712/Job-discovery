@@ -47,9 +47,8 @@ erDiagram
     ingestion_batches {
         bigint batch_id PK
         uuid batch_key UK
-        bigint run_id FK, UK
-        bigint job_source_id FK, UK
-        smallint attempt UK
+        bigint run_id FK
+        bigint job_source_id FK
         bigint assessment_id FK
         text bronze_path UK
     }

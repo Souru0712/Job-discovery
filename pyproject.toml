@@ -47,11 +47,17 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S", "T20", "LOG", "G"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["E501", "S", "T20"]
+"tests/performance/**" = ["B023"] # timed lambdas run at once, inside the loop that defines their variables
 "tools/**" = ["E501", "S", "T20", "E731"]
+"src/automation_engine/storage/silver.py" = ["E501"] # mostly SQL
 
 [tool.mypy]
 strict = true
 files = ["src", "migrations/env.py"]
+
+[[tool.mypy.overrides]]
+module = "pyarrow.*" # ships without type information
+ignore_missing_imports = true
 
 [tool.alembic]
 script_location = "%(here)s/migrations"

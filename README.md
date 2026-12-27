@@ -2,7 +2,7 @@
 
 A local data platform that collects job listings from permitted sources, keeps their history, removes duplicates, scores them against a configurable profile, and tracks applications. It runs without any AI service.
 
-**Status:** the database, configuration, logging and command line exist (Phase 2). Nothing is collected, scored or reported yet. See the [progress ledger](docs/progress_ledger.md).
+**Status:** jobs can be imported from a CSV file, with raw files, history and recovery after interruptions (Phase 3, local part). No external source is connected, and nothing is scored or reported yet. There is no backup yet, so do not enter data you cannot lose. See the [progress ledger](docs/progress_ledger.md).
 
 ## Quick start
 
@@ -19,16 +19,23 @@ docker compose up -d --wait
 .venv\Scripts\engine db check
 ```
 
+Then see [importing jobs from a CSV file](docs/csv_import.md).
+
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `src/automation_engine/core` | Settings, YAML configuration, logging, errors |
-| `src/automation_engine/storage` | Connections, bootstrap, migrations |
+| `src/automation_engine/cli` | The `engine` command |
+| `src/automation_engine/ingestion` | Collectors: CSV |
+| `src/automation_engine/processing` | Validation and normalization, without I/O |
+| `src/automation_engine/storage` | Connections, bootstrap, migrations, Bronze files, batches, loading |
+| `src/automation_engine/workflows` | Import and recovery |
+| `src/automation_engine/monitoring` | Run ledger |
 | `migrations/sql` | The schema and privileges, as plain SQL |
 | `config` | Scoring weights, and sample preferences and profile |
-| `tests` | Unit, integration and performance tests |
-| `tools` | Environment file, generated documents, all checks, persistence check |
+| `tests` | Unit, integration, failure-injection and performance tests |
+| `tools` | Environment file, generated documents, all checks, persistence check, mutation check |
 
 ## Documentation
 

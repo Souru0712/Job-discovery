@@ -14,7 +14,7 @@ from tools.schema_db import temporary_database
 
 CATALOG = """
 SELECT 'column', c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull::text
-    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v') AND a.attnum > 0
+    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v') AND a.attnum > 0 AND NOT a.attisdropped
 UNION ALL SELECT 'constraint', conrelid::regclass::text, conname, pg_get_constraintdef(oid), '' FROM pg_constraint WHERE connamespace = 'public'::regnamespace
 UNION ALL SELECT 'index', tablename, indexname, indexdef, '' FROM pg_indexes WHERE schemaname = 'public'
 UNION ALL SELECT 'trigger', tgrelid::regclass::text, tgname, pg_get_triggerdef(oid), '' FROM pg_trigger WHERE NOT tgisinternal
@@ -41,6 +41,23 @@ def test_down_and_up_restores_the_same_schema_and_repeating_changes_nothing(sett
         left = {row[1] for row in catalog(settings, name)}
         assert left <= {"alembic_version", "alembic_version.version_num"}
 
+        migrate(settings, name)
+        assert catalog(settings, name) == before
+
+
+def test_recovery_migration_can_be_undone_without_losing_batches(settings):
+    with temporary_database() as name:
+        before = catalog(settings, name)
+        with connect(settings, Role.OWNER, dbname=name) as conn:
+            conn.execute("""INSERT INTO pipeline_runs (flow_name, trigger_type, logical_date, code_version) VALUES ('t', 'manual', '2026-01-01', 'x');
+                INSERT INTO job_sources (source_key, source_type, lists_all_open) VALUES ('csv:sample', 'csv', false);
+                INSERT INTO source_permission_assessments (job_source_id, assessed_by, assessed_on, terms_url, automated_access, data_retention, decision, rationale, review_due_on)
+                    SELECT job_source_id, 'Sample Person', current_date, 'x', 'permitted', 'permitted', 'approved', 'test', current_date + 1 FROM job_sources;
+                UPDATE job_sources SET is_enabled = true;
+                INSERT INTO ingestion_batches (run_id, job_source_id) SELECT run_id, job_source_id FROM pipeline_runs, job_sources""")
+        command.downgrade(alembic_config(settings, name), "0002")
+        with connect(settings, Role.OWNER, dbname=name) as conn:
+            assert conn.execute("SELECT status FROM ingestion_batches").fetchall() == [("running",)]
         migrate(settings, name)
         assert catalog(settings, name) == before
 

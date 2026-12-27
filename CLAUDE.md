@@ -8,11 +8,14 @@ Current phase and open issues: `docs/progress_ledger.md`. Do not start a phase b
 - Never invent user qualifications, preferences or benchmark results. Label sample and synthetic data.
 - Bronze files and history tables are append-only.
 - `processing/` stays free of I/O. Only `orchestration/` imports Prefect.
+- Everything that writes batches or Bronze files runs inside `ingest.pipeline_connection` (one run at a time, ADR-011).
+- No real application data before backup and restore are proven (O1 in the ledger). Try things in a `temporary_database()`.
 - Never log payloads, notes, salary targets or resume paths.
 
 ## When changing things
 - Schema: add a migration, never edit an applied one. Steps are in `docs/runbook.md`.
 - Before finishing: `.venv/Scripts/python -m tools.run_checks`.
+- Ingestion or recovery changed: `python -m pytest tests/failure_injection --every-step`, and `python -m tools.check_mutants`.
 - New index: measure it with and without, and add an entry to the decision log.
 - Major decision: add an ADR in the existing format. Never rewrite old log entries.
 - New metric: add it to `docs/metrics/metrics_catalog.csv` first.

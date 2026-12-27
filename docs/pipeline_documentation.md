@@ -1,6 +1,13 @@
 # Pipeline and data contracts
 
-Status: approved 2026-12-26. Nothing on this page is built yet, except the tables. Building starts in Phase 3.
+Status: approved 2026-12-26. Built so far, in Phase 3: `recover_batches`, the Bronze contract, and collecting and loading a CSV file. Everything else on this page is a design.
+
+| Stage | State |
+|---|---|
+| recover_batches | Built |
+| fetch | CSV files only. No external source |
+| load_silver | Built for CSV: validate, normalize, snapshot, quarantine |
+| detect_closures, deduplicate, extract_skills, evaluate and everything after | Not built. Each advert has its own job until deduplication exists |
 
 ## Stage dependencies
 
@@ -55,8 +62,8 @@ Bronze is written before PostgreSQL. If the load fails, the raw data is already 
 | Stage | Key | On repeat |
 |---|---|---|
 | recover_batches | batch_key | Settled batches are skipped |
-| fetch | run, source, attempt | A successful fetch is not repeated; a failed one adds an attempt |
-| load_silver | batch state `stored`; source, external id; advert, batch, normalizer version | Conflicts are ignored |
+| fetch | hash of the response; run, source, attempt | The same content as last time ends as `not_modified`; a failed attempt adds a row |
+| load_silver | batch state `stored`, checked under a row lock; source and external id | A batch loads once. Out of order it is refused |
 | deduplicate | advert, candidate job | Existing decision is kept |
 | extract_skills | job, skill | Rows for the job are replaced |
 | evaluate | job, snapshot, profile, preference, scoring and ruleset versions | Skipped |
@@ -64,7 +71,7 @@ Bronze is written before PostgreSQL. If the load fails, the raw data is already 
 
 ## Bronze contract
 
-Location: `data/bronze/source_type=<type>/dt=<YYYY-MM-DD>/<board>__<batch_key>.parquet`, compressed with zstd. `dt` is the UTC collection date. Files are never modified.
+Location: `data/bronze/source_type=<type>/dt=<YYYY-MM-DD>/<board>__<batch_key>__<hash>.parquet`, compressed with zstd. `dt` is the UTC collection date, and `hash` the first 16 characters of the file's own SHA-256. Files are never modified or replaced. While a file is being written its name ends in `.tmp`.
 
 | Column | Type | Null | Meaning |
 |---|---|---|---|
@@ -73,12 +80,12 @@ Location: `data/bronze/source_type=<type>/dt=<YYYY-MM-DD>/<board>__<batch_key>.p
 | source_key | string | no | For example `greenhouse:acme` |
 | external_id | string | yes | Null when the record has none; it is then rejected in Silver |
 | source_url | string | yes | Link to the advert |
-| collected_at | timestamp, UTC | no | Response time |
+| collected_at | timestamp, UTC | no | Start of the batch by the database clock; also the order in which batches load |
 | posted_at_raw | string | yes | Source value, uninterpreted |
 | payload_json | string | no | The record as sent |
 | schema_version | int32 | no | Version of this contract |
 
-File metadata repeats what recovery needs without the database: `batch_key`, `source_key`, `attempt`, `collected_at`, `payload_sha256`, `etag`, `is_complete`, `records` and `schema_version`.
+File metadata repeats what recovery needs without the database: `batch_key`, `source_key`, `attempt`, `collected_at`, `payload_sha256`, `payload_bytes`, `etag`, `is_complete`, `records` and `schema_version`.
 
 `payload_json` preserves content, not bytes: the response is split into records and re-serialized without changing keys, order or values. The hash of the original response is kept in `ingestion_batches.payload_sha256`.
 
@@ -101,7 +108,7 @@ Silver lives in PostgreSQL and is exported to Parquet for analysis. A record ent
 | `posted_at_basis` | `first_published` | `created` | `last_published` |
 | description | `content` (HTML) | `descriptionPlain`, `lists`, `additionalPlain` | `descriptionPlain` |
 
-Field names were checked against live responses on 2026-12-26. Greenhouse `first_published` in the list response, Lever `createdAt` and Ashby `id` are returned but not documented there, so the adapters must tolerate their absence. Ashby's date is the *latest* publication, so job age is not comparable across sources without `posted_at_basis`.
+The CSV format is in [csv_import.md](csv_import.md). Field names of the external sources were checked against live responses on 2026-12-26. Greenhouse `first_published` in the list response, Lever `createdAt` and Ashby `id` are returned but not documented there, so the adapters must tolerate their absence. Ashby's date is the *latest* publication, so job age is not comparable across sources without `posted_at_basis`.
 
 Export: `data/silver/<table>/dt=<logical_date>/part-0.parquet`, one full copy per run date of the tables Gold needs. Private columns (`notes`, preference content, `evidence`, `explanation`, resume paths) are excluded. The export uses the `engine_reader` login, which cannot read them.
 

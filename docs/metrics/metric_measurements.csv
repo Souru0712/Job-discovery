@@ -120,3 +120,112 @@ measurement_id,metric_key,measured_on,code_version,attempt,dataset_kind,dataset_
 119,service_ready_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,restart,2.38,s,tools/verify_persistence.py,E-011,one run
 120,service_ready_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,down and up,4.29,s,tools/verify_persistence.py,E-011,one run
 121,service_ready_seconds,2026-12-26,phase 2 (uncommitted),1,synthetic,0,laptop-docker-pg16,kill -9 with an open transaction,4.93,s,tools/verify_persistence.py,E-011,one run
+122,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,1000,laptop-windows,"zstd, hash, fsync, rename",0.0452,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.043 to 0.046
+123,file_flush_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,1000,laptop-windows,fsync within the write,0.0014,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.001 to 0.001
+124,file_hash_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,1000,laptop-windows,SHA-256 of the file in memory,0.0007,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.001 to 0.001
+125,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),1,synthetic,1000,laptop-windows,"Bronze, zstd",1260.79,bytes,tests/performance/ingestion_benchmark.py,E-013,CSV 2387 bytes per record
+126,bronze_read_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,1000,laptop-windows,with hash check,0.0234,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.021 to 0.026
+127,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,1000,laptop-windows,"snappy, hash, fsync, rename",0.0341,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.026 to 0.035
+128,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),1,synthetic,1000,laptop-windows,"Bronze, snappy",2464.815,bytes,tests/performance/ingestion_benchmark.py,E-013,
+129,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,1000,laptop-windows,"none, hash, fsync, rename",0.0324,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.032 to 0.036
+130,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),1,synthetic,1000,laptop-windows,"Bronze, none",2700.757,bytes,tests/performance/ingestion_benchmark.py,E-013,
+131,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,10000,laptop-windows,"zstd, hash, fsync, rename",0.3483,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.260 to 0.389
+132,file_flush_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,10000,laptop-windows,fsync within the write,0.0078,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.008 to 0.012
+133,file_hash_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,10000,laptop-windows,SHA-256 of the file in memory,0.0068,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.007 to 0.007
+134,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),1,synthetic,10000,laptop-windows,"Bronze, zstd",1253.3089,bytes,tests/performance/ingestion_benchmark.py,E-013,CSV 2393 bytes per record
+135,bronze_read_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,10000,laptop-windows,with hash check,0.2652,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.263 to 0.343
+136,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,10000,laptop-windows,"snappy, hash, fsync, rename",0.358,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.322 to 0.406
+137,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),1,synthetic,10000,laptop-windows,"Bronze, snappy",2442.0725,bytes,tests/performance/ingestion_benchmark.py,E-013,
+138,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,10000,laptop-windows,"none, hash, fsync, rename",0.2907,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.222 to 0.305
+139,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),1,synthetic,10000,laptop-windows,"Bronze, none",2700.4279,bytes,tests/performance/ingestion_benchmark.py,E-013,
+140,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,1000,laptop-windows,"zstd, hash, fsync, rename",0.0434,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.027 to 0.044
+141,file_flush_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,1000,laptop-windows,fsync within the write,0.0015,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.001 to 0.002
+142,file_hash_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,1000,laptop-windows,SHA-256 of the file in memory,0.0006,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.001 to 0.001
+143,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),2,synthetic,1000,laptop-windows,"Bronze, zstd",1260.791,bytes,tests/performance/ingestion_benchmark.py,E-013,CSV 2387 bytes per record
+144,bronze_read_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,1000,laptop-windows,with hash check,0.0223,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.014 to 0.023
+145,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,1000,laptop-windows,"snappy, hash, fsync, rename",0.0345,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.034 to 0.035
+146,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),2,synthetic,1000,laptop-windows,"Bronze, snappy",2464.815,bytes,tests/performance/ingestion_benchmark.py,E-013,
+147,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,1000,laptop-windows,"none, hash, fsync, rename",0.033,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.033 to 0.033
+148,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),2,synthetic,1000,laptop-windows,"Bronze, none",2700.757,bytes,tests/performance/ingestion_benchmark.py,E-013,
+149,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,10000,laptop-windows,"zstd, hash, fsync, rename",0.3974,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.396 to 0.421
+150,file_flush_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,10000,laptop-windows,fsync within the write,0.0076,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.007 to 0.013
+151,file_hash_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,10000,laptop-windows,SHA-256 of the file in memory,0.0071,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.007 to 0.007
+152,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),2,synthetic,10000,laptop-windows,"Bronze, zstd",1253.3132,bytes,tests/performance/ingestion_benchmark.py,E-013,CSV 2393 bytes per record
+153,bronze_read_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,10000,laptop-windows,with hash check,0.2796,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.263 to 0.311
+154,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,10000,laptop-windows,"snappy, hash, fsync, rename",0.3716,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.305 to 0.404
+155,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),2,synthetic,10000,laptop-windows,"Bronze, snappy",2442.0725,bytes,tests/performance/ingestion_benchmark.py,E-013,
+156,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),2,synthetic,10000,laptop-windows,"none, hash, fsync, rename",0.2935,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.291 to 0.314
+157,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),2,synthetic,10000,laptop-windows,"Bronze, none",2700.4279,bytes,tests/performance/ingestion_benchmark.py,E-013,
+158,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,100000,laptop-windows,"zstd, hash, fsync, rename",4.1252,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 3.930 to 4.143
+159,file_flush_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,100000,laptop-windows,fsync within the write,0.01,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 0.009 to 0.011
+160,file_hash_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,100000,laptop-windows,SHA-256 of the file in memory,0.0699,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 0.070 to 0.070
+161,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),1,synthetic,100000,laptop-windows,"Bronze, zstd",1249.8727,bytes,tests/performance/ingestion_benchmark.py,E-013,CSV 2395 bytes per record
+162,bronze_read_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,100000,laptop-windows,with hash check,2.3503,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 2.264 to 2.867
+163,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,100000,laptop-windows,"snappy, hash, fsync, rename",3.3253,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 3.110 to 3.608
+164,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),1,synthetic,100000,laptop-windows,"Bronze, snappy",2438.0838,bytes,tests/performance/ingestion_benchmark.py,E-013,
+165,bronze_write_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,100000,laptop-windows,"none, hash, fsync, rename",3.0172,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 2.793 to 3.150
+166,storage_bytes_per_record,2026-12-26,phase 3 (uncommitted),1,synthetic,100000,laptop-windows,"Bronze, none",2701.2219,bytes,tests/performance/ingestion_benchmark.py,E-013,
+167,silver_load_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,all new,0.2829,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 0.26 to 0.36
+168,ingestion_throughput,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,all new,3535.4328,records/s,tests/performance/ingestion_benchmark.py,E-013,
+169,silver_load_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,10% changed,0.135,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 0.12 to 0.17
+170,ingestion_throughput,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,10% changed,7404.6869,records/s,tests/performance/ingestion_benchmark.py,E-013,
+171,silver_load_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,"row by row, all new",6.3561,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 5.07 to 10.02
+172,ingestion_throughput,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,"row by row, all new",157.3291,records/s,tests/performance/ingestion_benchmark.py,E-013,
+173,silver_load_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,10000,laptop-docker-pg16,all new,3.9682,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 3.94 to 6.12
+174,ingestion_throughput,2026-12-27,phase 3 (uncommitted),1,synthetic,10000,laptop-docker-pg16,all new,2520.0447,records/s,tests/performance/ingestion_benchmark.py,E-013,
+175,silver_load_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,10000,laptop-docker-pg16,10% changed,1.7383,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 1.37 to 1.76
+176,ingestion_throughput,2026-12-27,phase 3 (uncommitted),1,synthetic,10000,laptop-docker-pg16,10% changed,5752.8108,records/s,tests/performance/ingestion_benchmark.py,E-013,
+177,silver_load_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,all new,0.3111,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 0.27 to 0.35
+178,ingestion_throughput,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,all new,3214.3065,records/s,tests/performance/ingestion_benchmark.py,E-013,
+179,silver_load_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,10% changed,0.1518,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 0.12 to 0.17
+180,ingestion_throughput,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,10% changed,6587.6543,records/s,tests/performance/ingestion_benchmark.py,E-013,
+181,silver_load_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,"row by row, all new",6.493,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 5.23 to 6.61
+182,ingestion_throughput,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,"row by row, all new",154.0125,records/s,tests/performance/ingestion_benchmark.py,E-013,
+183,silver_load_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,10000,laptop-docker-pg16,all new,3.3619,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 3.36 to 3.44
+184,ingestion_throughput,2026-12-27,phase 3 (uncommitted),2,synthetic,10000,laptop-docker-pg16,all new,2974.5084,records/s,tests/performance/ingestion_benchmark.py,E-013,
+185,silver_load_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,10000,laptop-docker-pg16,10% changed,1.3592,s,tests/performance/ingestion_benchmark.py,E-013,median of 3; range 1.30 to 1.40
+186,ingestion_throughput,2026-12-27,phase 3 (uncommitted),2,synthetic,10000,laptop-docker-pg16,10% changed,7357.197,records/s,tests/performance/ingestion_benchmark.py,E-013,
+187,recovery_scan_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,nothing to recover; records = number of Bronze files,0.032,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.030 to 0.039
+188,recovery_scan_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,10000,laptop-docker-pg16,nothing to recover; records = number of Bronze files,0.2381,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.207 to 0.244
+189,recovery_scan_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,nothing to recover; records = number of Bronze files,0.0366,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.033 to 0.045
+190,recovery_scan_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,10000,laptop-docker-pg16,nothing to recover; records = number of Bronze files,0.2235,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.187 to 0.237
+191,pipeline_duration_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,"import, all new",0.7073,s,tests/performance/ingestion_benchmark.py,E-013,one run
+192,pipeline_duration_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,"import, unchanged file",0.0727,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.061 to 0.078
+193,peak_memory_mb,2026-12-27,phase 3 (uncommitted),1,synthetic,1000,laptop-docker-pg16,"import, all new",115.4141,MB,tests/performance/ingestion_benchmark.py,E-013,78 MB after starting; Python process only
+194,pipeline_duration_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,10000,laptop-docker-pg16,"import, all new",5.0974,s,tests/performance/ingestion_benchmark.py,E-013,one run
+195,pipeline_duration_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,10000,laptop-docker-pg16,"import, unchanged file",0.3804,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.333 to 0.404
+196,peak_memory_mb,2026-12-27,phase 3 (uncommitted),1,synthetic,10000,laptop-docker-pg16,"import, all new",318.2344,MB,tests/performance/ingestion_benchmark.py,E-013,78 MB after starting; Python process only
+197,pipeline_duration_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,"import, all new",0.6534,s,tests/performance/ingestion_benchmark.py,E-013,one run
+198,pipeline_duration_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,"import, unchanged file",0.0674,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.064 to 0.070
+199,peak_memory_mb,2026-12-27,phase 3 (uncommitted),2,synthetic,1000,laptop-docker-pg16,"import, all new",116.3633,MB,tests/performance/ingestion_benchmark.py,E-013,78 MB after starting; Python process only
+200,pipeline_duration_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,10000,laptop-docker-pg16,"import, all new",5.4525,s,tests/performance/ingestion_benchmark.py,E-013,one run
+201,pipeline_duration_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,10000,laptop-docker-pg16,"import, unchanged file",0.3651,s,tests/performance/ingestion_benchmark.py,E-013,median of 5; range 0.350 to 0.409
+202,peak_memory_mb,2026-12-27,phase 3 (uncommitted),2,synthetic,10000,laptop-docker-pg16,"import, all new",318.3594,MB,tests/performance/ingestion_benchmark.py,E-013,78 MB after starting; Python process only
+203,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,disconnect: imported again,24,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+204,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,disconnect: recovered from Bronze,168,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+205,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,io_error: finished,10,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+206,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,io_error: imported again,10,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+207,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,io_error: recovered from Bronze,32,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+208,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,kill: imported again,30,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+209,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,kill: recovered from Bronze,188,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+210,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,lose_reply: imported again,24,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+211,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,lose_reply: recovered from Bronze,168,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+212,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,4,laptop-docker-pg16,torn_write: imported again,1,cases,pytest tests/failure_injection --every-step,E-012,4 records per import; 4 scenarios
+213,failure_cases_passed,2026-12-27,phase 3 (uncommitted),1,synthetic,3000,laptop-docker-pg16,kill at a random moment,20,cases,pytest tests/failure_injection --every-step,E-012,"3,000 records"
+214,lock_release_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,0,laptop-docker-pg16,without connection check,19.69,s,timer around pg_advisory_lock,E-012,median of 3; range 18.67 to 19.90; without the check it lasts as long as the running statement
+215,lock_release_seconds,2026-12-26,phase 3 (uncommitted),1,synthetic,0,laptop-docker-pg16,with connection check every second,0.75,s,timer around pg_advisory_lock,E-012,median of 3; range 0.75 to 0.75; without the check it lasts as long as the running statement
+216,lock_release_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,0,laptop-docker-pg16,without connection check,7.38,s,timer around pg_advisory_lock,E-012,median of 3; range 7.35 to 7.87; without the check it lasts as long as the running statement
+217,lock_release_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,0,laptop-docker-pg16,with connection check every second,0.77,s,timer around pg_advisory_lock,E-012,median of 3; range 0.77 to 0.78; without the check it lasts as long as the running statement
+218,service_ready_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,1,laptop-docker-pg16,restart,1.42,s,tools/verify_persistence.py,E-015,one run
+219,service_ready_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,2,laptop-docker-pg16,down and up,3.12,s,tools/verify_persistence.py,E-015,one run
+220,service_ready_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,3,laptop-docker-pg16,kill -9 with an open transaction,2.58,s,tools/verify_persistence.py,E-015,one run
+221,service_ready_seconds,2026-12-27,phase 3 (uncommitted),2,synthetic,50000,laptop-docker-pg16,kill -9 while loading a batch,3.01,s,tools/verify_persistence.py,E-015,one run
+222,interrupted_load_recovery_seconds,2026-12-27,phase 3 (uncommitted),1,synthetic,50000,laptop-docker-pg16,kill -9 while loading a batch,9.99,s,tools/verify_persistence.py,E-015,one run
+223,command_startup_seconds,2026-12-26,cb9f6f6,1,none,0,laptop-windows,phase 2 code (cb9f6f6),2.65,s,timer around engine config check,E-014,median of 7; range 2.33 to 2.81; measured on 2026-12-26 before the computer restarted
+224,command_startup_seconds,2026-12-27,cb9f6f6,2,none,0,laptop-windows,phase 2 code,1.29,s,timer around engine config check,E-014,median of 9; range 1.22 to 1.39; both versions alternating
+225,command_startup_seconds,2026-12-27,phase 3 (uncommitted),2,none,0,laptop-windows,phase 3 code,1.32,s,timer around engine config check,E-014,median of 9; range 1.29 to 1.55; both versions alternating
+226,check_suite_seconds,2026-12-26,cb9f6f6,1,none,0,laptop-docker-pg16,"phase 2, 179 tests",62.3,s,tools/run_checks.py,E-014,one run
+227,check_suite_seconds,2026-12-27,phase 3 (uncommitted),1,none,0,laptop-docker-pg16,"phase 3, 309 tests",87.0,s,tools/run_checks.py,E-014,one run
+228,check_suite_seconds,2026-12-27,phase 3 (uncommitted),2,none,0,laptop-docker-pg16,"phase 3, 309 tests",83.6,s,tools/run_checks.py,E-014,one run
+229,check_suite_seconds,2026-12-27,phase 3 (uncommitted),3,none,0,laptop-docker-pg16,"phase 3, 309 tests",75.0,s,tools/run_checks.py,E-014,one run
+230,check_suite_seconds,2026-12-27,phase 3 (uncommitted),4,none,0,laptop-docker-pg16,"phase 3, 309 tests",77.4,s,tools/run_checks.py,E-014,one run

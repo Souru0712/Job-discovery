@@ -1,0 +1,5 @@
+title,company,url,external_id,requisition_id,locations,employment_type,workplace_type,salary_min,salary_max,salary_currency,salary_interval,posted_at,description
+SAMPLE Data Engineer,Example Company Inc.,https://example.com/jobs/1,,REQ-1,"Austin, Texas, US; Remote",full_time,hybrid,100000,120000,USD,year,2026-12-01,"Sample text, not a real job.
+It has two lines."
+SAMPLE Analyst,Example Company Inc.,https://example.com/jobs/2,,,,,,,,,,,
+SAMPLE Contractor,Another Example GmbH,,ANOTHER-3,,"Berlin, DE",contract,remote,55.50,70,EUR,hour,,No link was available

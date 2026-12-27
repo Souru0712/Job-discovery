@@ -29,15 +29,19 @@ def bootstrap(settings: Settings, dbname: str | None = None) -> list[str]:
                 sql.SQL("CREATE DATABASE {} OWNER {}").format(sql.Identifier(name), sql.Identifier(Role.OWNER))
             )
             created.append(name)
-        # By default every login on the server may connect to every database.
-        conn.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(sql.Identifier(name)))
-        conn.execute(
-            sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(
-                sql.Identifier(name), sql.SQL(", ").join(map(sql.Identifier, (Role.APP, Role.READER)))
-            )
-        )
+        grant_access(conn, name)
     logger.info("database bootstrapped", extra={"database": name, "new_objects": created})
     return created
+
+
+def grant_access(conn: psycopg.Connection, name: str) -> None:
+    """Grant what belongs to the database itself. A copied or restored database does not bring these grants along."""
+    database = sql.Identifier(name)
+    # By default every login on the server may connect to every database.
+    conn.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(database))
+    # The pipeline loads through a temporary table.
+    conn.execute(sql.SQL("GRANT CONNECT, TEMPORARY ON DATABASE {} TO {}").format(database, sql.Identifier(Role.APP)))
+    conn.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(database, sql.Identifier(Role.READER)))
 
 
 def _ensure_role(conn: psycopg.Connection, settings: Settings, role: Role) -> bool:

@@ -26,11 +26,13 @@ Per source, by a person, with reasons, refreshed over time, and impossible to sk
 
 No source is registered or approved today.
 
+**Command (Phase 3).** `engine source assess` asks for each of these and shows them once more. To record them, the person types the source key. It refuses to work without a terminal, so neither a script nor a scheduled run can answer it. External sources can be assessed already, but `engine source enable` refuses them while no connector exists.
+
 ## Rationale
 The check sits on the batch insert, because that is the one step every fetch must take. An approval that lapses overnight therefore stops the next fetch without anyone changing a setting.
 
 ## Trade-offs
-A review per board takes a few minutes and has to be repeated. The database cannot verify that a person really read the terms; it can only require a name, a link and a reason.
+A review per board takes a few minutes and has to be repeated. The database cannot verify that a person really read the terms; it can only require a name, a link and a reason. The terminal check stops accidents, not someone determined to get around it: whoever has the application password can insert a row directly.
 
 ## Validation
 Tests cover: enabling without an assessment, an assessment for another source, prohibited use, rejection, a lapsed approval, and the reference stored on the batch. Three of these rules were broken on purpose in a copy of the schema, and the tests caught each one.

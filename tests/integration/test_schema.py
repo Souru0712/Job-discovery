@@ -295,6 +295,48 @@ def test_failed_batch_cannot_claim_completeness(db):
         db.execute("UPDATE ingestion_batches SET status = 'failed', finished_at = now(), error_class = 'Timeout', is_complete = true")
 
 
+RECREATE = f"""INSERT INTO ingestion_batches (run_id, job_source_id, status, started_at, finished_at, recovered_at, payload_sha256, records_fetched, bronze_path, bronze_sha256)
+    SELECT run_id, job_source_id, 'stored', %s::timestamptz, now(), now(), '{HASH}', 1, %s, '{HASH}' FROM pipeline_runs, job_sources"""
+
+
+def test_recreated_batches_of_one_run_may_share_an_attempt(db):
+    for path in ("a", "b"):
+        db.execute(RECREATE, ("2026-01-01", path))
+    with pytest.raises(errors.UniqueViolation):  # normal batches may still not
+        fetch(db, 1)
+
+
+def test_approval_check_cannot_be_avoided_by_claiming_a_recovery(db):
+    db.execute("UPDATE job_sources SET is_enabled = false")
+    with pytest.raises(errors.CheckViolation, match="recovered_has_file"):
+        db.execute("INSERT INTO ingestion_batches (run_id, job_source_id, recovered_at) SELECT run_id, job_source_id, now() FROM pipeline_runs, job_sources")
+
+
+def test_recreated_batch_refers_to_the_approval_in_force_when_it_was_collected(db):
+    """now() is constant inside this transaction, so the moments are set through recorded_at."""
+    db.execute("ALTER TABLE source_permission_assessments DISABLE TRIGGER USER")
+    db.execute("UPDATE source_permission_assessments SET recorded_at = '2026-01-01', review_due_on = '2026-03-01', assessed_on = '2025-12-31'")
+    first = one(db, "SELECT max(assessment_id) FROM source_permission_assessments")
+    assess(db)
+    db.execute("UPDATE source_permission_assessments SET recorded_at = '2026-06-01' WHERE assessment_id > %s", (first,))
+    second = one(db, "SELECT max(assessment_id) FROM source_permission_assessments")
+    # During the first approval, in the gap after it lapsed, before any was recorded, and during the second.
+    for day, expected in {"2026-02-01": first, "2026-04-01": second, "2025-06-01": second, "2026-07-01": second}.items():
+        db.execute(RECREATE, (day, day))
+        assert one(db, "SELECT assessment_id FROM ingestion_batches WHERE bronze_path = %s", day) == expected, day
+    assess(db, "rejected")
+    db.execute(RECREATE, ("2026-07-01", "still covered"))
+    with pytest.raises(errors.CheckViolation, match="no approved assessment covers it"):
+        db.execute(RECREATE, ("2026-04-01", "gap, and now rejected"))
+
+
+@pytest.mark.parametrize("change", ["started_at = started_at - interval '1 day'", "recovered_at = now()"])
+def test_collection_time_and_origin_of_a_batch_cannot_change(db, change):
+    store(db)
+    with pytest.raises(errors.RestrictViolation):
+        db.execute(f"UPDATE ingestion_batches SET {change}")
+
+
 def test_task_rows_must_reconcile(db):
     with pytest.raises(errors.CheckViolation):
         db.execute("INSERT INTO pipeline_tasks (run_id, task_name, rows_in, rows_out, rows_rejected) SELECT run_id, 't', 10, 8, 1 FROM pipeline_runs")

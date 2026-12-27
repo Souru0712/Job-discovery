@@ -23,6 +23,8 @@ docker compose up -d --wait
 | `db migrate` | Tables, triggers and privileges |
 | `db check` | Exit code 0 when connection, revision and privileges are right |
 
+After an update of the project, run `db bootstrap`, `db migrate` and `db check` again. All three are safe to repeat.
+
 Installing the packages took 6 minutes here; the rest takes under a minute. Every step except `create_env` can be repeated.
 
 ## Daily commands
@@ -35,24 +37,65 @@ Installing the packages took 6 minutes here; the rest takes under a minute. Ever
 | Remove the container, keep data | `docker compose down` |
 | Check | `.venv\Scripts\engine db check` |
 | Validate configuration | `.venv\Scripts\engine config check` |
+| Import a CSV file | `.venv\Scripts\engine import csv jobs.csv`, see [csv_import.md](csv_import.md) |
+| Sources and permissions | `.venv\Scripts\engine source list` |
+| Newest batches | `.venv\Scripts\engine batch list` |
+| Check all Bronze files | `.venv\Scripts\engine batch verify` |
 | Server log | `docker compose logs --tail 50 postgres` |
 | Application log | `logs\engine-<date>.jsonl` |
 
 **Never run `docker compose down -v`.** The `-v` deletes the database volume. There is no backup yet.
 
-The container is set to start again with Docker (`restart: unless-stopped`), unless you stopped it yourself.
+### After a restart of the computer
+
+The container starts together with Docker (`restart: unless-stopped`), unless you stopped it yourself. **Docker Desktop itself does not start:** its setting is off on this computer. Start it from the Start menu, then run `.venv\Scripts\engine db check --wait 60`.
+
+To have it start by itself, switch on **Settings > General > Start Docker Desktop when you sign in to your computer**. It then starts after you sign in, not before. This has not been tested here yet (O2 in the [progress ledger](progress_ledger.md)).
 
 ## Tests
 
 | Task | Command |
 |---|---|
-| Everything, about a minute | `.venv\Scripts\python -m tools.run_checks` |
+| Everything, about 1.5 minutes | `.venv\Scripts\python -m tools.run_checks` |
 | Unit tests, no database | `.venv\Scripts\python -m pytest tests/unit` |
+| Failure injection at every step, 4 minutes | `.venv\Scripts\python -m pytest tests/failure_injection --every-step` |
+| Break safety rules on purpose, 2 minutes | `.venv\Scripts\python -m tools.check_mutants` |
 | Restart and crash check | `.venv\Scripts\python -m tools.verify_persistence` |
 | Infrastructure benchmark | `.venv\Scripts\python -m tests.performance.infrastructure_benchmark` |
+| Ingestion benchmark | `.venv\Scripts\python -m tests.performance.ingestion_benchmark load 10000` (or `bronze`, `recovery`, `import`) |
 | Index benchmark, about 2 minutes | `.venv\Scripts\python -m tests.performance.index_spike 100000` |
 
-Tests create databases named `engine_temp_*` on the same server and drop them. They never write to the real database. `verify_persistence` interrupts the server for a few seconds, so do not run it during other work.
+Tests create databases named `engine_temp_*` on the same server and drop them. They never write to the real database. A run that is killed leaves them behind; they hold only synthetic data. To see them, when no test is running:
+
+```powershell
+docker compose exec postgres psql -U postgres -c "select datname from pg_database where datname like 'engine\_temp\_%'"
+```
+
+Remove one with `docker compose exec postgres dropdb -U postgres <name>`.
+
+`verify_persistence` interrupts the server several times within half a minute, so do not run it during other work.
+
+## After an interruption
+
+Nothing needs to be done: the next import repairs what an interrupted one left behind. To do it now:
+
+```powershell
+.venv\Scripts\engine batch recover
+```
+
+Exit code 1 means that a person must act. The message says on what:
+
+| Message | Action |
+|---|---|
+| `Another import or recovery is running` | Wait for it. After a killed run the lock is free within seconds |
+| `The file of batch ... is missing` or `was changed or damaged` | Restore that file from a backup into the same folder, then run `engine batch recover` |
+| The same, and no backup has it | `engine batch abandon <batch key>`. The records of that batch are lost, unless you import the source again |
+| `... is stored but not loaded` | The reason follows. The data is safe in Bronze; later batches of this source wait |
+| `... belongs to a batch the database does not know: ... not registered` | The database is older than the files. Register and assess the source again, then recover |
+| `... is damaged and was never registered` or `its batch is failed and its data is not loaded` | Import the source again, then move the file out of `data\bronze` |
+| `... does not follow the naming of Bronze files` | Something else put a file there. Move it away |
+
+After restoring a database, run `engine db bootstrap` first, because a restored copy lacks the rights on the database itself. Then `engine batch recover` adds the batches that are newer than the backup.
 
 ## Change the schema
 
@@ -75,6 +118,7 @@ Never edit a migration that has been applied. Downgrading 0001 deletes all data 
 | `Cannot connect to 127.0.0.1:5439` | The container is not running: `docker compose up -d --wait` |
 | `password authentication failed` | `.env` differs from the server: `engine db bootstrap` |
 | `schema is at ..., expected ...` | `engine db migrate` |
+| `the application role lacks a privilege on the database` | `engine db bootstrap` |
 | Port already in use | Change `ENGINE_DB_PORT` in `.env`, then `docker compose up -d --wait` |
 | Docker Desktop does not start, log mentions `sailor-ingest.sock` or `cannot be accessed by the system` | See below |
 

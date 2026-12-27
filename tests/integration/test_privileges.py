@@ -4,7 +4,9 @@ from __future__ import annotations
 import pytest
 from psycopg import errors, sql
 
-from automation_engine.storage.database import Role, connect
+from automation_engine.storage.bootstrap import bootstrap
+from automation_engine.storage.database import Role, check_database, connect
+from automation_engine.storage.migrations import expected_revision
 
 REFERENCE = {"application_statuses", "application_status_transitions", "alembic_version"}
 VERSIONED = {"profile_versions", "preference_versions", "scoring_config_versions"}
@@ -96,6 +98,19 @@ def test_other_logins_cannot_connect(settings, database_name):
         conn.execute("CREATE ROLE engine_temp_outsider LOGIN")
         allowed = conn.execute("SELECT has_database_privilege('engine_temp_outsider', current_database(), 'CONNECT')").fetchone()
     assert allowed == (False,)
+
+
+def test_only_the_pipeline_may_use_temporary_tables(owner, settings, database_name):
+    rights = [owner.execute("SELECT has_database_privilege(%s, current_database(), 'TEMPORARY')", (role,)).fetchone() for role in ("engine_app", "engine_reader")]
+    assert rights == [(True,), (False,)]
+    owner.execute(sql.SQL("REVOKE TEMPORARY ON DATABASE {} FROM engine_app").format(sql.Identifier(database_name)))
+    owner.commit()
+    try:  # as after restoring a dump, which does not bring these grants along
+        assert check_database(settings.model_copy(update={"db_name": database_name}), expected_revision()).problems == [
+            "the application role lacks a privilege on the database: run `engine db bootstrap`"]
+    finally:
+        bootstrap(settings, database_name)
+    assert check_database(settings.model_copy(update={"db_name": database_name}), expected_revision()).problems == []
 
 
 def test_engine_logins_are_unprivileged(owner):

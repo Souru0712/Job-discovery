@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     db_connect_timeout_seconds: int = Field(5, ge=2, le=60)
     db_statement_timeout_seconds: int = Field(300, ge=1)
 
+    data_dir: Path = PROJECT_ROOT / "data"
     config_dir: Path = PROJECT_ROOT / "config"
     log_dir: Path = PROJECT_ROOT / "logs"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"

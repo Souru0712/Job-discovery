@@ -1,6 +1,6 @@
 # Architecture
 
-Status: approved 2026-12-26. Phase 2 has built configuration, logging, database access and the schema; the other components are designs. Reasons and alternatives are in the [decision records](decisions/).
+Status: approved 2026-12-26. Built: configuration, logging, database access, schema, Bronze, recovery and CSV import. The other components are designs; [pipeline contracts](pipeline_documentation.md) lists the state of each stage. Reasons and alternatives are in the [decision records](decisions/).
 
 ## System overview
 
@@ -51,15 +51,16 @@ Data moves in one direction. Nothing reads Gold or Excel back into PostgreSQL, s
 | Package under `src/automation_engine/` | Responsibility | Must not |
 |---|---|---|
 | `core` | Settings, YAML configuration, logging, errors | Import any other package |
-| `ingestion` | One adapter per source type; fetch and write Bronze | Interpret or clean data |
+| `ingestion` | One collector per source type | Interpret or clean data |
 | `processing` | Pure functions: normalize, match, extract skills, score | Perform I/O |
 | `storage` | SQL, Bronze reader and writer, Silver export | Contain business rules |
-| `workflows/job_search` | Combine the above into stages | Import Prefect |
+| `workflows/job_search` | Combine the above into stages and runs; recovery | Import Prefect |
+| `cli` | The `engine` command | Contain business rules |
 | `monitoring` | Run ledger, metrics, quality checks | Change business data |
 
 Keeping `processing` free of I/O is what makes scoring and matching testable without a database.
 
-A source adapter has one method, `fetch(source, previous_etag)`, and returns raw records plus fetch metadata. Adding a source means one adapter, one normalizer and one configuration entry.
+A collector returns a `Payload`: raw records, the hash of the response and whether it is complete. `collect_csv` is the only one so far. Adding a source means one collector, one normalizer and one entry in `ingestion/source_types.py`. A type without a collector can be registered and assessed, but not enabled.
 
 ## History
 
@@ -120,9 +121,11 @@ When sources disagree, each attribute comes from the source with the lowest `pre
 |---|---|
 | Timeout, HTTP 429 or 5xx | Three retries with growing delay, honouring `Retry-After`, then the source fails and others continue |
 | HTTP 404 on a board | No retry. The source fails and is reported; its jobs stay open |
-| Malformed record | Quarantined; batch continues. More than 20% rejected fails the batch |
+| Malformed record | Quarantined; batch continues. Not built yet: more than 20% rejected fails the batch |
 | Crash between Parquet and PostgreSQL | Every step leaves a recognizable state with one recovery; see [ADR-011](decisions/ADR-011-bronze-postgres-consistency.md) |
 | Crash while loading PostgreSQL | One transaction per batch; the batch stays `stored` and is loaded again from Bronze |
+| Two runs at the same time | The second waits 5 seconds for the lock, then stops |
+| A batch cannot be loaded | Later batches of that source wait, other sources continue |
 | Permission approval lapses | The next batch is refused by the database; other sources continue |
 | Computer off at the scheduled time | The next start runs one catch-up. Days in between cannot be recovered, since sources only serve current data |
 
