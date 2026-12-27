@@ -9,7 +9,7 @@ Current phase and open issues: `docs/progress_ledger.md`. Do not start a phase b
 - Bronze files and history tables are append-only.
 - `processing/` stays free of I/O. Only `orchestration/` imports Prefect.
 - Everything that writes batches or Bronze files runs inside `ingest.pipeline_connection` (one run at a time, ADR-011).
-- No real application data before O1, O3 and O4 in the ledger are closed. Drills use synthetic data until then. Try things in a `temporary_database()`.
+- No real application data before O1, O3 and O4 in the ledger are closed. Drills use synthetic data until then, from the separate system of `tools/backup_test.py`. Never put synthetic records into `automation_engine`. Try things in a `temporary_database()`.
 - Never log payloads, notes, salary targets or resume paths.
 
 ## When changing things
@@ -22,6 +22,6 @@ Current phase and open issues: `docs/progress_ledger.md`. Do not start a phase b
 
 ## Environment
 - Never start Docker Desktop from an agent shell. Inside the Claude desktop app it fails on its socket files; ask the user to start it (`docs/runbook.md`).
-- Other projects share this Docker engine. Touch only the Compose projects `automation-engine` and `automation-engine-drill`. Never use `down -v`; only `tools/restore_drill.py` does, for the drill project.
+- Other projects share this Docker engine. Touch only the Compose projects `automation-engine`, `automation-engine-drill` and `automation-engine-backup-test`. Never use `down -v`; only `tools/restore_drill.py` and `tools/backup_test.py` do, each for its own project.
 - `docker exec` into a PostgreSQL container: one process per call, no shell pipelines. A killed child process restarts the server (E-017, E-020). `compose.yaml` stays without `init: true` until the user approves it (O5).
 - Backup keys belong to the user. Tests make throwaway keys. Never ask for, read or print a real private key.

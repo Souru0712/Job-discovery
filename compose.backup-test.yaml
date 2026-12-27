@@ -1,0 +1,39 @@
+# Separate server for the external disk exercise. Holds only invented records (docs/external_disk_exercise.md).
+# Started and removed only by `python -m tools.backup_test`. Shares nothing with compose.yaml: logins and their passwords
+# belong to a whole server, so a second database on the main server would have shared them.
+name: automation-engine-backup-test
+
+services:
+  postgres:
+    # Same image as compose.yaml; a test compares them.
+    image: postgres:16.15-trixie@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+    init: true # as in the drill (E-020). The main server does not have it yet (O5)
+    # tools/backup_test.py checks this name before it writes anything.
+    command: ["postgres", "-c", "cluster_name=automation-engine-backup-test"]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --data-checksums --auth-host=scram-sha-256
+    secrets: [admin_password]
+    ports:
+      - "127.0.0.1:5440:5432" # this computer only; the main server uses 5439
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+      start_interval: 500ms
+    restart: "no" # only needed for the exercise
+    stop_grace_period: 60s
+    shm_size: 256mb
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+
+secrets:
+  admin_password:
+    environment: BACKUP_TEST_ADMIN_PASSWORD
+
+volumes:
+  pgdata:

@@ -93,6 +93,7 @@ MUTANTS = [
     Mutant("backup: compare hashes", VERIFY, "if (found.size, found.sha256) != (expected.size, expected.sha256):", "if False:", (BACKUP, "-k", "every_damage")),
     Mutant("backup: compare contents with the manifest", VERIFY, "        if found != sha256:", "        if False:", (BACKUP, "-k", "key_check")),
     Mutant("backup: manifest and index name the same files", MANIFEST, "needed | {MANIFEST} != index.keys()", "False", (BACKUP, "-k", "key_check")),
+    Mutant("backup: the newest result is last", FOLDER, "at = max(at, newest + timedelta(microseconds=1))", "pass", (RECORDS, "-k", "newest_result")),
     Mutant("backup: a manifest cannot write elsewhere", MANIFEST, "if not _BRONZE_PATH.fullmatch(entry.path) or", "if", (RECORDS,)),
     Mutant("backup: do not copy damage", COPY, "if (copied.size, copied.sha256) != (expected.size, expected.sha256):", "if False:", (BACKUP, "-k", "every_damage")),
     Mutant("backup: repair a damaged copy", COPY, "target.intact_shared_file([file.name]) != file", "not target.path(backup_id, file.name).exists()", (BACKUP, "-k", "copy_is_complete")),
@@ -117,7 +118,7 @@ def check(mutant: Mutant, base: Path, environment: dict[str, str]) -> tuple[bool
     copy = base / mutant.rule.replace(" ", "_").replace(":", "")
     for name in ("src", "tests", "tools", "migrations", "config"):
         shutil.copytree(PROJECT_ROOT / name, copy / name, ignore=shutil.ignore_patterns("__pycache__"))
-    for name in ("pyproject.toml", "compose.yaml", "compose.drill.yaml"):
+    for name in ("pyproject.toml", "compose.yaml", "compose.drill.yaml", "compose.backup-test.yaml"):
         shutil.copyfile(PROJECT_ROOT / name, copy / name)
     (copy / "logs").mkdir()
     path = copy / "src/automation_engine" / mutant.file

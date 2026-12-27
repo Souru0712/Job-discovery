@@ -38,7 +38,7 @@ A dated record of what was decided, what was measured, and what changed as a res
 | [013](decisions/ADR-013-versioned-evaluation-inputs.md) | Separate versions for profile, preferences and scoring | Constraint tests, E-008 |
 | [014](decisions/ADR-014-local-infrastructure.md) | One pinned container, four logins | Privilege tests, E-007, E-011 |
 | [015](decisions/ADR-015-csv-import-and-bulk-load.md) | Strict CSV import, loaded as one set | Property tests, E-013 |
-| [016](decisions/ADR-016-backup-and-restore.md) | Encrypted backups, proven by an isolated restore | E-016 to E-019, E-020 |
+| [016](decisions/ADR-016-backup-and-restore.md) | Encrypted backups, proven by an isolated restore | E-016 to E-020, E-022, E-023 |
 | [017](decisions/ADR-017-backup-authenticity.md) | Signed backups. Proposed, not built | E-021, feasibility only |
 
 ## Log
@@ -398,3 +398,29 @@ An orphan is a process whose parent ended first. Process 1 of the container inhe
 
 **Consequence:** the approach works. A command that signs must refuse to start without a terminal, or it would hang.
 **Not shown:** that backups are protected. Nothing of this is built, and O3 stays open.
+
+### E-022 · 2026-12-27 · Rehearsal of the external disk exercise
+**Question:** do the steps of the [exercise](external_disk_exercise.md) work as written, before the user carries them out with real keys?
+**Method:** the synthetic system of `tools.backup_test`, 15,623 invented rows in 31 tables and 4 Bronze files. Throwaway keys. **No external disk:** a second folder on the internal disk took its place.
+
+| Step | Result |
+|---|---|
+| Create the system from nothing | 14 s. Every table has rows |
+| Each server gets the four passwords of the other one | All eight refused |
+| Prepare a folder on `C:` as external | Refused, as it should be |
+| Create, copy, verify with and without a key, check both keys | All pass |
+| Restore with the working key, while the local backups were moved away | Equal to the original, 11.4 s |
+| Restore with the recovery key, with all packages installed | Equal to the original, 342 s. **Not comparable** with the 182 s of E-019: test suites ran at the same time |
+| Main server | Not restarted, and its tables have the same content as before |
+
+**Found:** the drill reports a failure for a good backup if a batch was stored but not loaded when the backup was made. Everything equals the original, but `batch verify` of the restored code ends with an error, because a batch is waiting. Reproduced once in a temporary database. Not fixed; running `engine batch recover` before `backup create` avoids it.
+**Not shown:** anything about an external disk or real keys. Disconnecting the disk, typing a key and opening a file with the `age` program were not rehearsed. O1 stays open.
+**To reproduce:** the steps of the exercise with a second folder, prepared without `--kind external`
+
+### E-023 · 2026-12-27 · The order of check results depended on the clock
+**Found:** an existing unit test failed in 3 of 7 runs, although it had always passed before. It records "verified" and then "not verified", and expects the second to count.
+**Cause:** a result is named after its time. The clock that Python 3.12 reads on Windows moves in steps: 2 ms in the median and up to 16 ms, measured for one second. Two results within one step got the same time, and a random part of the name decided which one counted as the newest. The same would happen after the clock was set back.
+**Consequence:** `engine backup list` could have shown an older result, also "verified" after a failed check. It needs two results for the same backup within 16 ms, so it is unlikely outside of tests. No real backup exists.
+**Fix:** a new result always gets a later time than the newest one that exists. Tested with a clock that stands still and one that goes back. The rule was added to the mutation check.
+**Repeated after the fix:** all 832 cases of the backup and 655 of imports and recovery kept every rule, and all 63 broken rules were caught. The sweep ran in four parts side by side, so its times cannot be compared with E-018.
+**Lesson:** a test that fails now and then can be right. Repeating it until it passes would have hidden this.

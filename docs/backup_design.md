@@ -17,7 +17,7 @@ Every result on this page and in E-016 to E-021 comes from **synthetic data, thr
 | A backup comes from its owner | **Not shown**: nothing is signed ([ADR-017](decisions/ADR-017-backup-authenticity.md)) | **Not shown** |
 | A restored database becomes the current one | Not built | Not built |
 
-The right column is the next milestone. O1 closes with it and the last row. Also open: start after a reboot (O2), origin of backups (O3), protection of decrypted data (O4), and the main container (O5), all in the [progress ledger](progress_ledger.md#outstanding-requirements).
+The right column is the next milestone, the [external disk exercise](external_disk_exercise.md), and O1 closes with it. The last two rows are separate requirements (O3, O6). Also open: start after a reboot (O2), protection of decrypted data (O4), and the main container (O5), all in the [progress ledger](progress_ledger.md#outstanding-requirements).
 
 ## Overview
 

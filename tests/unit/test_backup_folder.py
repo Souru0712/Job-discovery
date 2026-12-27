@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from contextlib import suppress
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -145,6 +146,22 @@ def test_results_are_added_and_kept_in_order(folder):
     folder.record(ID, "verified", True)
     folder.record(ID, "verified", False, problems=["x"])
     assert [(e.check, e.passed) for e in folder.events(ID)] == [("verified", True), ("verified", False)]
+
+
+@pytest.mark.parametrize("step", [0, -3600], ids=["same moment", "clock set back"])
+def test_newest_result_is_last_whatever_the_clock_says(folder, monkeypatch, step):
+    class Clock(datetime):
+        seconds = 0
+
+        @classmethod
+        def now(cls, tz=None):
+            cls.seconds += step
+            return datetime(2026, 1, 1, tzinfo=UTC) + timedelta(seconds=cls.seconds)
+
+    monkeypatch.setattr(backup_folder, "datetime", Clock)
+    for number in range(12):  # with one time for all, a random part of the name would decide
+        folder.record(ID, "verified", number % 2 == 0, number=number)
+    assert [e.details["number"] for e in folder.events(ID)] == list(range(12))
 
 
 def test_one_command_at_a_time_and_a_killed_one_does_not_block(folder):

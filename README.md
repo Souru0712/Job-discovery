@@ -40,7 +40,7 @@ Then see [importing jobs from a CSV file](docs/csv_import.md).
 ## Documentation
 
 1. [Design review](docs/design_review.md): main choices, outcome, decisions still needed
-2. [Requirements](docs/requirements.md), [architecture](docs/architecture.md), [pipeline contracts](docs/pipeline_documentation.md), [backup and restore](docs/backup_design.md)
+2. [Requirements](docs/requirements.md), [architecture](docs/architecture.md), [pipeline contracts](docs/pipeline_documentation.md), [backup and restore](docs/backup_design.md), [external disk exercise](docs/external_disk_exercise.md)
 3. Data model: [conceptual ERD](docs/diagrams/conceptual_erd.md), [logical ERD](docs/diagrams/logical_erd.md), [data dictionary](docs/data_dictionary.md)
 4. [Decision records](docs/decisions/), [performance and decision log](docs/engineering_performance_and_decision_log.md), [metrics catalog](docs/metrics/metrics_catalog.csv)
 5. [Roadmap](docs/roadmap.md)

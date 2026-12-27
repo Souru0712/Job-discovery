@@ -16,7 +16,7 @@ import time
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, BinaryIO, Literal
 from uuid import uuid4
@@ -32,6 +32,8 @@ Check = Literal["verified", "copied", "restored"]
 BACKUP_ID = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{8}")
 CONFIGURATION_FILES = ("profile.yaml", "preferences.yaml")
 PARTS = ("database.dump", "manifest.json", "repository.bundle", *(f"configuration/{n}" for n in CONFIGURATION_FILES))
+_EVENT_NAME = re.compile(r"(\d{8}T\d{12}Z)-[a-z]+-[0-9a-f]{8}\.json")
+_EVENT_TIME = "%Y%m%dT%H%M%S%fZ"
 _SHARED_NAME = re.compile(r"bronze/[0-9a-f]{2}/(?P<content>[0-9a-f]{64})\.(?P<stored>[0-9a-f]{16})\.age")
 _BLOCK = 1024 * 1024
 _RENAME_DELAYS = (0.1, 0.3, 1, 3)  # seconds
@@ -195,7 +197,12 @@ class BackupFolder:
         at = datetime.now(UTC)
         folder = self.root / "events" / backup_id
         folder.mkdir(exist_ok=True)
-        name = f"{at:%Y%m%dT%H%M%S%fZ}-{check}-{uuid4().hex[:8]}.json"
+        # The newest result counts, so it must sort last. The clock of Windows moves in steps of up to 16 ms, and it can
+        # be set back.
+        if earlier := [match[1] for path in folder.iterdir() if (match := _EVENT_NAME.fullmatch(path.name))]:
+            newest = datetime.strptime(max(earlier), _EVENT_TIME).replace(tzinfo=UTC)
+            at = max(at, newest + timedelta(microseconds=1))
+        name = f"{at.strftime(_EVENT_TIME)}-{check}-{uuid4().hex[:8]}.json"
         event = {"backup_id": backup_id, "check": check, "passed": passed, "at": at.isoformat(), "details": details}
         _write_record(folder / name, event)
 

@@ -5,6 +5,7 @@ config/preferences.yaml
 
 # Generated data
 data/
+/backup_test/
 exports/
 logs/
 *.duckdb

@@ -309,8 +309,8 @@ def test_crash_of_a_server_is_noticed(restored):
 
 
 def test_compose_files_agree_on_the_image():
-    images = [re.search(r"image: (\S+)", (PROJECT_ROOT / name).read_text(encoding="utf-8"))[1] for name in ("compose.yaml", "compose.drill.yaml")]
-    assert images[0] == images[1]
+    images = [re.search(r"image: (\S+)", (PROJECT_ROOT / name).read_text(encoding="utf-8"))[1] for name in ("compose.yaml", "compose.drill.yaml", "compose.backup-test.yaml")]
+    assert len(set(images)) == 1
 
 
 def test_second_drill_is_refused_while_one_runs(drill):

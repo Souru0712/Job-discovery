@@ -1,8 +1,8 @@
 # ADR-016: Encrypted, verified backups of PostgreSQL and Bronze, restored next to the old data
 
-Status: accepted, revision 3 · approved 2026-12-27 with conditions, which this revision includes · built, and approved for synthetic data on 2026-12-27 · Requirements: N1, N4, N5, N7, O1
+Status: accepted, revision 4 · approved 2026-12-27 with conditions, which revision 3 included · built, and approved for synthetic data on 2026-12-27 · revision 4 only changes [when O1 closes](#changes-from-revision-3) · Requirements: N1, N4, N5, N7, O1
 
-How it is built is in the [implementation page](../backup_design.md); what turned out differently is in the [last table](#what-changed-while-building). Making a restored database the current one is **out of scope** and needs its own review. O1 stays open until the [conditions](#conditions-for-real-application-data) are met.
+How it is built is in the [implementation page](../backup_design.md); what turned out differently is in the [last table](#what-changed-while-building). Making a restored database the current one is **out of scope** and needs its own review. O1 stays open until the [conditions](#conditions-for-closing-o1) are met.
 
 ## Problem
 The database is in one Docker volume and the Bronze files are in one folder, both on the only disk of this computer. Applications, notes and permission assessments are typed in by hand and exist nowhere else. Raw responses cannot be fetched again, because sources show only the present. The Git repository has no remote, so the code is on this disk only as well.
@@ -123,15 +123,16 @@ No port is published. A container on a normal network of Docker Desktop reaches 
 ### Retention
 Manual. No command deletes a backup, also not when the disk is full. `engine backup list` shows size and free space. To remove one, the user deletes its folder under `backups/`; the shared Bronze copy stays, because other backups need it.
 
-## Conditions for real application data
-O1 closes only when all of these are proven:
+## Conditions for closing O1
+All of these must be proven:
 1. Failure tests of backup and restore pass.
 2. **Both** keys, fetched from where they are really kept, open a real backup. The official `age` program opens it too, without this project.
 3. A backup is on an external disk, and was verified after the disk was disconnected and connected again.
 4. A complete drill from that disk succeeded, with the recovery time measured.
-5. There is a reviewed way to make a restored database the current one.
 
 Condition 1 is met with synthetic data. Restoring from an external disk has **not** been shown; the [implementation page](../backup_design.md#what-has-been-shown-and-what-has-not) keeps the two apart.
+
+O1 shows that a backup on an external disk can be restored in isolation. It does **not** show that the system can be brought back after a loss: making a restored database the current one is a separate requirement (O6) with its own design and approval.
 
 Two more requirements must be closed before real personal data is entered or a real backup is trusted: the origin of a backup (O3, [ADR-017](ADR-017-backup-authenticity.md)) and the protection of decrypted data (O4, [list](../backup_design.md#decrypted-data-in-a-drill)).
 
@@ -185,6 +186,9 @@ Found by testing, 2026-12-27:
 | `pyrage` reports every error | Errors are kept by our own code | It hides an error in the last write, for example on a full disk. A small backup would have looked complete |
 | The drill server like the main one | With an init process | PostgreSQL restarted when a helper process of `docker exec` was killed |
 | "Created" is an event | It is the final name of the folder | One source of truth |
+
+## Changes from revision 3
+Decided by the user on 2026-12-27: O1 had a fifth condition, a reviewed way to make a restored database the current one. It is now requirement O6. Proving that a backup is good and bringing a system back into operation are different things, and only the first was ever in the approved scope.
 
 ## Changes from revision 1
 

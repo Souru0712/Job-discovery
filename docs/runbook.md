@@ -60,6 +60,8 @@ Until O1, O3 and O4 in the [progress ledger](progress_ledger.md#outstanding-requ
 - Enter no real personal data, and use synthetic data for every drill.
 - Do not rely on a real backup. Nothing proves yet who made it.
 
+To try backup and restore with invented records, follow the [external disk exercise](external_disk_exercise.md). It uses a separate server and never the real database. The commands below are for the real system.
+
 ### Prepare keys and folders, once
 
 Do this in your own terminal. Never paste a private key into a chat, a file of this project or `.env`. Below, `E:` is a removable stick for keys and `F:` an external disk for backups.
@@ -106,6 +108,7 @@ Nothing deletes old backups. To remove one, delete its folder under `backups\`. 
 | `not in the backup, because it is missing` or `damaged` | A Bronze file is lost. The rest of the backup is good. See [After an interruption](#after-an-interruption) |
 | `was changed or damaged`, `is missing` | The backup cannot be trusted. Create a new one. For a copy, run `backup copy` again, which repairs shared files; a damaged file under `backups\` stays damaged |
 | `Changes that are not committed to Git are not in the backup` | Commit, if they matter |
+| The drill fails with `is waiting to be loaded` | The backup is good, but an import was not finished when it was made. Run `engine batch recover`, then make a new backup |
 | `The drill left something behind` | `docker compose -p automation-engine-drill down -v`. The `-v` is safe for this project name only |
 
 ### Remove decrypted data
@@ -162,6 +165,7 @@ A backup contains no password. On a new computer, `tools.create_env` makes new o
 | Unit tests, no database | `.venv\Scripts\python -m pytest tests/unit` |
 | Failure injection at every step, 12 to 21 minutes | `.venv\Scripts\python -m pytest tests/failure_injection --every-step` |
 | Break safety rules on purpose, 9 minutes | `.venv\Scripts\python -m tools.check_mutants` (`backup:` as argument checks only those of the backup) |
+| Synthetic system for the backup exercise | `.venv\Scripts\python -m tools.backup_test create` (or `start`, `remove`), see the [exercise](external_disk_exercise.md) |
 | Restart and crash check | `.venv\Scripts\python -m tools.verify_persistence` |
 | Infrastructure benchmark | `.venv\Scripts\python -m tests.performance.infrastructure_benchmark` |
 | Ingestion benchmark | `.venv\Scripts\python -m tests.performance.ingestion_benchmark load 10000` (or `bronze`, `recovery`, `import`) |
