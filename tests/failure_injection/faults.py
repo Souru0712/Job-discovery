@@ -18,7 +18,7 @@ import psycopg
 from psycopg.pq import TransactionStatus
 from psycopg.transaction import Transaction
 
-from automation_engine.core.settings import get_settings
+from automation_engine.core.settings import Settings, get_settings
 from automation_engine.monitoring import ledger
 from automation_engine.storage.database import Role, connect
 from automation_engine.workflows.job_search import flows, ingest
@@ -30,8 +30,9 @@ KILLED = 77
 class Faults:
     """Counts steps and strikes at one of them. Step 0 never strikes, which records the list of steps."""
 
-    def __init__(self, mode: str, at: int = 0, persistent: bool = False) -> None:
+    def __init__(self, mode: str, at: int = 0, persistent: bool = False, settings: Settings | None = None) -> None:
         self.mode, self.at, self.persistent = mode, at, persistent
+        self.settings = settings or get_settings()  # of the server whose connections are broken
         self.steps: list[str] = []
         self.durable: list[bool] = []  # whether the step changes what a later process finds
         self.struck = False
@@ -69,13 +70,13 @@ class Faults:
 
     def disconnect(self, action, conn, path):
         """The database goes away before the statement."""
-        terminate(conn)
+        terminate(conn, self.settings)
         return action()
 
     def lose_reply(self, action, conn, path):
         """The statement succeeds, but the connection breaks before the client learns that."""
         action()
-        terminate(conn)
+        terminate(conn, self.settings)
         raise psycopg.OperationalError("server closed the connection unexpectedly")
 
     def io_error(self, action, conn, path):
@@ -131,10 +132,12 @@ class Faults:
             p.stop()
 
 
-def terminate(conn: psycopg.Connection) -> None:
+def terminate(conn: psycopg.Connection, settings: Settings) -> None:
     """End the server side of a connection and wait until it is gone."""
-    with connect(get_settings(), Role.ADMIN, dbname="postgres", autocommit=True) as admin:
-        admin.execute("SELECT pg_terminate_backend(%s, 5000)", (conn.info.backend_pid,))
+    # The number of a session means something else on another server.
+    assert conn.info.port == settings.db_port
+    with connect(settings, Role.ADMIN, dbname="postgres", autocommit=True) as admin:
+        assert admin.execute("SELECT pg_terminate_backend(%s, 5000)", (conn.info.backend_pid,)).fetchone() == (True,)
 
 
 def run_flow(flow: str, database: str, root: Path, file: Path, faults: Faults | None = None) -> object:

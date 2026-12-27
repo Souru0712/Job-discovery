@@ -44,7 +44,7 @@ Installing the packages took 6 minutes here; the rest takes under a minute. Ever
 | Server log | `docker compose logs --tail 50 postgres` |
 | Application log | `logs\engine-<date>.jsonl` |
 
-**Never run `docker compose down -v`.** The `-v` deletes the database volume. There is no backup yet.
+**Never run `docker compose down -v`.** The `-v` deletes the database volume.
 
 ### After a restart of the computer
 
@@ -52,17 +52,121 @@ The container starts together with Docker (`restart: unless-stopped`), unless yo
 
 To have it start by itself, switch on **Settings > General > Start Docker Desktop when you sign in to your computer**. It then starts after you sign in, not before. This has not been tested here yet (O2 in the [progress ledger](progress_ledger.md)).
 
+## Backup
+
+**State:** tested with synthetic data, throwaway keys and the internal disk only. A restore from an external disk has **not** been shown ([comparison](backup_design.md#what-has-been-shown-and-what-has-not)).
+
+Until O1, O3 and O4 in the [progress ledger](progress_ledger.md#outstanding-requirements) are closed:
+- Enter no real personal data, and use synthetic data for every drill.
+- Do not rely on a real backup. Nothing proves yet who made it.
+
+### Prepare keys and folders, once
+
+Do this in your own terminal. Never paste a private key into a chat, a file of this project or `.env`. Below, `E:` is a removable stick for keys and `F:` an external disk for backups.
+
+```powershell
+.venv\Scripts\engine backup keys create --out E:\working.key
+```
+
+```powershell
+.venv\Scripts\engine backup keys create --out E:\recovery.key
+```
+
+Put the content of `working.key` into your password manager. Print `recovery.key`, or keep it on a stick in another place than the backup disk. Then prepare both folders with the two **public** keys, which start with `age1`:
+
+```powershell
+.venv\Scripts\engine backup init C:\Backups\engine --public-key <first> --public-key <second>
+```
+
+```powershell
+.venv\Scripts\engine backup init F:\engine --kind external --public-key <first> --public-key <second>
+```
+
+Add `ENGINE_BACKUP_DIR=C:\Backups\engine` to `.env`.
+
+### Regularly
+
+| Task | Command |
+|---|---|
+| Create and read again | `.venv\Scripts\engine backup create` |
+| Copy to the external disk | `.venv\Scripts\engine backup copy F:\engine` |
+| Check the external copy, best after reconnecting the disk | `.venv\Scripts\engine backup verify --folder F:\engine` |
+| See what is created, verified, copied and restored | `.venv\Scripts\engine backup list` |
+| Prove that a backup can be restored | `.venv\Scripts\python -m tools.restore_drill F:\engine --key-file E:\working.key` |
+
+The drill takes about half a minute for small data. With `--full` it also installs all packages, which takes minutes and needs the internet. Without `--key-file` it asks for the key and does not show it. It never touches the main database and removes only what it created itself.
+
+Nothing deletes old backups. To remove one, delete its folder under `backups\`. Never delete anything under `bronze\`, because other backups need it.
+
+| Message | Action |
+|---|---|
+| `Another command is using ...` | Wait for it. After a crash the folder is free at once |
+| `Another import or recovery is running` | Repeat when the import has ended |
+| `contains a password or a private key` | Remove it from the configuration file, or change that password. It stays in the Git history |
+| `not in the backup, because it is missing` or `damaged` | A Bronze file is lost. The rest of the backup is good. See [After an interruption](#after-an-interruption) |
+| `was changed or damaged`, `is missing` | The backup cannot be trusted. Create a new one. For a copy, run `backup copy` again, which repairs shared files; a damaged file under `backups\` stays damaged |
+| `Changes that are not committed to Git are not in the backup` | Commit, if they matter |
+| `The drill left something behind` | `docker compose -p automation-engine-drill down -v`. The `-v` is safe for this project name only |
+
+### Remove decrypted data
+
+A drill removes everything it decrypted, also after an error. If it was killed or the computer went off, run the drill again, or do it by hand:
+
+```powershell
+docker compose -p automation-engine-drill down -v
+```
+
+```powershell
+Remove-Item -Recurse -Force "$env:TEMP\automation-engine-drill-*"
+```
+
+This deletes the data but does not overwrite it. What that means is on the [backup page](backup_design.md#decrypted-data-in-a-drill).
+
+### Open a backup without this project
+
+Needs the [age program](https://github.com/FiloSottile/age), a key file and, for the dump, any PostgreSQL 16. `<b>` is the folder `backups\<backup id>`.
+
+```powershell
+age -d -i E:\recovery.key -o manifest.json <b>\manifest.json.age
+```
+
+```powershell
+age -d -i E:\recovery.key -o database.dump <b>\database.dump.age
+```
+
+```powershell
+age -d -i E:\recovery.key -o repository.bundle <b>\repository.bundle.age
+```
+
+`git clone repository.bundle` returns the code. `pg_restore --list database.dump` shows what the dump contains. Each entry of `bronze_files` in `manifest.json` names a Bronze file (`path`) and where it is in the backup folder (`stored_as`), to be opened in the same way.
+
+These files are not encrypted any more, and none of the clean-up above knows them. Delete them afterwards. **Making restored data the current data is not built and not reviewed**, so there are no steps for it here. After a real loss, keep the old volume and all backups unchanged until it is.
+
+### Keys that are lost or stolen
+
+| Event | Action |
+|---|---|
+| One is lost | Create a new pair, prepare new folders with it and the remaining key, make a new backup. Keep the old folders |
+| Both are lost | The old backups are lost for good. If the system still runs, prepare new folders with new keys and make a backup at once |
+| One is stolen | New keys, new folders, new backup. Then delete the old folders yourself |
+
+### Rebuild secrets
+
+A backup contains no password. On a new computer, `tools.create_env` makes new ones and `engine db bootstrap` applies them. Nothing in the data depends on the old ones.
+
 ## Tests
 
 | Task | Command |
 |---|---|
-| Everything, about 1.5 minutes | `.venv\Scripts\python -m tools.run_checks` |
+| Everything, 4 to 6 minutes | `.venv\Scripts\python -m tools.run_checks` |
 | Unit tests, no database | `.venv\Scripts\python -m pytest tests/unit` |
-| Failure injection at every step, 4 minutes | `.venv\Scripts\python -m pytest tests/failure_injection --every-step` |
-| Break safety rules on purpose, 2 minutes | `.venv\Scripts\python -m tools.check_mutants` |
+| Failure injection at every step, 12 to 21 minutes | `.venv\Scripts\python -m pytest tests/failure_injection --every-step` |
+| Break safety rules on purpose, 9 minutes | `.venv\Scripts\python -m tools.check_mutants` (`backup:` as argument checks only those of the backup) |
 | Restart and crash check | `.venv\Scripts\python -m tools.verify_persistence` |
 | Infrastructure benchmark | `.venv\Scripts\python -m tests.performance.infrastructure_benchmark` |
 | Ingestion benchmark | `.venv\Scripts\python -m tests.performance.ingestion_benchmark load 10000` (or `bronze`, `recovery`, `import`) |
+| Backup benchmark | `.venv\Scripts\python -m tests.performance.backup_benchmark create 10000` (or `dump`, `files`, `drill`) |
+| Init process experiment (E-020), drill project only | `.venv\Scripts\python -m tests.performance.init_experiment` |
 | Index benchmark, about 2 minutes | `.venv\Scripts\python -m tests.performance.index_spike 100000` |
 
 Tests create databases named `engine_temp_*` on the same server and drop them. They never write to the real database. A run that is killed leaves them behind; they hold only synthetic data. To see them, when no test is running:

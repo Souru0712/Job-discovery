@@ -19,6 +19,7 @@ dependencies = [
     "pyarrow>=27,<28",
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
+    "pyrage>=1.4,<2",
     "pyyaml>=6,<7",
     "rapidfuzz>=3.14,<4",
     "sqlalchemy>=2.1,<3",
@@ -56,7 +57,7 @@ strict = true
 files = ["src", "migrations/env.py"]
 
 [[tool.mypy.overrides]]
-module = "pyarrow.*" # ships without type information
+module = ["pyarrow.*", "pyrage.*"] # ship without type information
 ignore_missing_imports = true
 
 [tool.alembic]

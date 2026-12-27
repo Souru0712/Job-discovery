@@ -1,13 +1,13 @@
 # Progress ledger
 
-## Status on 2026-12-27: local part of Phase 3 approved, backup and restore next
+## Status on 2026-12-27: backup and isolated restore approved for synthetic data. Next: external disk and real keys
 
 | Phase | State |
 |---|---|
 | 0–1 Design | Approved on 2026-12-26 with eight decisions |
 | 2 Infrastructure | Approved on 2026-12-26, commit `cb9f6f6` |
-| 3a Local ingestion | Approved on 2026-12-27 |
-| Backup and restore (O1) | Architecture to be reviewed before anything is built |
+| 3a Local ingestion | Approved on 2026-12-27, commit `66343cd` |
+| Backup and restore (O1) | [Architecture](decisions/ADR-016-backup-and-restore.md) and [implementation](backup_design.md) approved on 2026-12-27, **for synthetic data only**. Recovery from an external disk is not shown, so O1 is open |
 | 3b External sources | Not started. Needs a review of design and permissions first |
 | 4 and later | Not started |
 
@@ -15,8 +15,21 @@
 
 | ID | Requirement | Must be done before | State |
 |---|---|---|---|
-| O1 | Backup and restore of PostgreSQL and Bronze, implemented and proven by a restore | Any real application data is entered | Open. The computer went off unexpectedly twice within a week (E-015) |
+| O1 | Backup and restore of PostgreSQL and Bronze: encrypted, on an external disk, and proven by a restore | Any real application data is entered | **Open**, see below. The computer went off unexpectedly twice within a week (E-015) |
 | O2 | After a restart of the computer the database is available again without help, with its data | Scheduled runs (Phase 6) | **Open**, see below |
+| O3 | The origin of a backup can be proven | A real backup is trusted | **Open.** Signed backups are designed ([ADR-017](decisions/ADR-017-backup-authenticity.md), for your review), not built |
+| O4 | The protection of decrypted and stored personal data on this computer is reviewed | Any real personal data is entered or restored | **Open.** Places, protection and four questions are [listed](backup_design.md#decrypted-data-in-a-drill). The main database is affected too |
+| O5 | The main container survives the end of a foreign process | Scheduled runs (Phase 6); recommended now | **Open.** Reproduced in the drill, and prevented there by `init: true` (E-020). `compose.yaml` is unchanged, because that needs your approval and a restart of the container |
+
+O1 closes when all five [conditions](decisions/ADR-016-backup-and-restore.md#conditions-for-real-application-data) are met:
+
+| Condition | State |
+|---|---|
+| 1. Failure tests of backup and restore pass | Met with synthetic data (E-018) |
+| 2. Both real keys, fetched from where they are kept, open a real backup, also with the official `age` program | **Not met.** Needs your keys. Shown with throwaway keys |
+| 3. A backup on an external disk, verified after reconnecting it | **Not met.** Needs your disk |
+| 4. A complete restore from that disk, with the time measured | **Not met.** What was shown is a restore from the internal disk, 3 minutes with 10,000 synthetic jobs (E-019). It says nothing about an external disk |
+| 5. A reviewed way to make a restored database the current one | **Not met.** Out of scope so far, not designed in detail |
 
 O2 has two parts, and evidence for one says nothing about the other:
 
@@ -24,6 +37,14 @@ O2 has two parts, and evidence for one says nothing about the other:
 |---|---|
 | Data: PostgreSQL recovers after an unclean shutdown | Shown for a killed server, also during a load. Seen once after a real unclean shutdown, with an idle database. Still useful: a planned restart with data to compare |
 | Availability: Docker and the container start by themselves | **Not met.** Docker Desktop is set not to start at sign-in, and on 2026-12-26 a person had to start it. Needs the setting switched on by the user, then a restart in which it is observed ([runbook](runbook.md#after-a-restart-of-the-computer)) |
+
+**Built for backup and restore**
+
+| Area | What exists |
+|---|---|
+| Create | `engine backup create`: one moment for database, Bronze, Git history and private configuration; encrypted while it is written; read again afterwards |
+| Check and copy | `engine backup verify`, `copy`, `list` with four separate states, `keys create`, `keys check` |
+| Restore | `python -m tools.restore_drill`: only into the isolated Docker project `automation-engine-drill`, with a comparison of every table, rule and file |
 
 **Built in Phase 3a**
 
@@ -43,6 +64,9 @@ O2 has two parts, and evidence for one says nothing about the other:
 | Item | What is missing | Phase |
 |---|---|---|
 | Greenhouse, Lever, Ashby | No connector. They can be registered and assessed, and `source enable` refuses them | 3b |
+| Making a restored database the current one | Not built. After a real loss, no tested way back exists yet | Before O1 closes |
+| Regular backups and a warning when they are missing | Not built. The approved design named a warning at every import; it is not useful before a real backup folder exists | With the schedule (6), or earlier if you want |
+| Resume files in a backup | Not included; the database stores only their paths | Before 5 |
 | Closing and reopening of jobs | Not built. A CSV file is never complete, so it would close nothing | 3b |
 | Recognizing the same job in two sources | Not built. Until then each advert has its own job | 3b |
 | Limit of 20% rejected records per batch | Not built. A CSV import reports every rejected row instead | 3b |
@@ -51,13 +75,17 @@ O2 has two parts, and evidence for one says nothing about the other:
 | `pipeline_metrics`, `data_quality_results` | Nothing writes to them | 7 |
 
 **Test results, 2026-12-27, in Docker**
-- 309 tests pass: 96 unit, 202 integration, 11 failure injection. Eight more run only in the complete sweep below. Lint, format and type checks pass. `python -m tools.run_checks` takes 75 to 87 s.
-- Every step interrupted: 655 of 655 cases ended with the data of an uninterrupted run, and so did 20 kills at random moments (E-012).
-- 25 safety rules broken on purpose: all 25 caught, unchanged copy passed (E-012).
+- 454 tests pass: 138 unit, 285 integration, 31 failure injection. Eight more run only in the complete sweep below. Lint, format and type checks pass. `python -m tools.run_checks` took 241 and 327 s in two runs, up to 87 s before this milestone (E-018).
+- Every step interrupted: 832 of 832 cases for the backup and 655 of 655 for imports kept all rules, also when repeated in one piece before the commit, and so did 20 kills at random moments (E-012, E-018).
+- 62 safety rules broken on purpose, 37 of them for the backup: all caught, unchanged copies passed (E-018).
 - PostgreSQL killed while loading 50,000 records: completed from Bronze (E-015).
 
 **Known issues**
-- **No backup** (O1). The database lives in one Docker volume and the Bronze files in one folder, both on one disk.
+- **No real backup exists** (O1). The database lives in one Docker volume and the Bronze files in one folder, both on one disk.
+- A backup could be forged by anyone who can write to its disk, and nothing would notice (O3).
+- The main container has no init process (O5). Until then: never run several processes in one `docker exec` there. The project itself starts only single ones, which did no harm in the test (E-020).
+- Two old swap files of Docker's Linux system from before the last start of the computer are in `%TEMP%`. They may contain parts of its memory (O4). They were not touched.
+- One locked package, `dbt-core-experimental-parser`, exists only as source, so installing it runs its build code (E-019).
 - No source is registered, and nothing was imported into the project's database. Importing needs your own permission assessment for `csv:manual`.
 - A batch is held in memory: 318 MB at 10,000 synthetic records. Larger imports are estimated only, and real adverts are longer (E-013).
 - A test or benchmark that is killed leaves its `engine_temp_*` databases behind ([runbook](runbook.md#tests)).
@@ -65,7 +93,7 @@ O2 has two parts, and evidence for one says nothing about the other:
 - Server settings are PostgreSQL's defaults. Tuning waits for real workloads in Phase 7.
 - Docker Desktop fails when started from inside the Claude desktop app (E-005).
 
-**Next step:** review of the backup architecture (O1). External sources (3b) stay untouched until their own design review.
+**Next step:** the external disk exercise, with you: create your two keys, prepare the disk, copy a backup, disconnect and reconnect the disk, verify it, and restore from it with each key ([runbook](runbook.md#prepare-keys-and-folders-once)). Until O3 and O4 are closed this uses synthetic data. The project's database is empty, so clearly marked synthetic rows must be prepared for it first; how is not decided. O1 also needs condition 5. Activation, automatic backups and external sources (3b) are not started.
 
 ## Environment
 

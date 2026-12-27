@@ -38,6 +38,8 @@ A dated record of what was decided, what was measured, and what changed as a res
 | [013](decisions/ADR-013-versioned-evaluation-inputs.md) | Separate versions for profile, preferences and scoring | Constraint tests, E-008 |
 | [014](decisions/ADR-014-local-infrastructure.md) | One pinned container, four logins | Privilege tests, E-007, E-011 |
 | [015](decisions/ADR-015-csv-import-and-bulk-load.md) | Strict CSV import, loaded as one set | Property tests, E-013 |
+| [016](decisions/ADR-016-backup-and-restore.md) | Encrypted backups, proven by an isolated restore | E-016 to E-019, E-020 |
+| [017](decisions/ADR-017-backup-authenticity.md) | Signed backups. Proposed, not built | E-021, feasibility only |
 
 ## Log
 
@@ -220,3 +222,179 @@ After both kills, the server log says that automatic recovery ran.
 **Correction to E-005:** it says that Windows started Docker after an earlier reboot. Whether the setting was on at that time is not known. It is off now, so nothing may rely on it.
 **Not determined:** why the computer went off. The same event without a code occurred on 21 December. It fits a power loss or a freeze. The tests were putting load on the machine at that moment, so a connection cannot be excluded.
 **Consequence:** two such events within a week make a backup (O1) more urgent. O2 stays open until an automatic start after a reboot has been observed.
+
+### E-016 · 2026-12-27 · Can a dump be trusted? Test before designing the backup
+**Question:** do the assumptions behind [ADR-016](decisions/ADR-016-backup-and-restore.md) hold? Nothing was built; this was a throwaway script with synthetic adverts of 2.4 KB in temporary databases. One run per size, so the times are only a first impression.
+
+| | 10,000 jobs | 50,000 jobs |
+|---|---|---|
+| Database, Bronze | 52 MB, 12.5 MB | 219 MB, 62.5 MB |
+| Count and hash the rows of all 31 tables | 0.2 s | 1.0 s |
+| `pg_dump` with zstd | 0.9 s, 10.1 MB | 2.3 s, 49.9 MB |
+| `pg_dump` with gzip | 1.4 s, 15.2 MB | 4.9 s, 75.4 MB |
+| `pg_restore` into an empty database | 1.7 s | 5.0 s |
+| `pg_basebackup` of the whole server, uncompressed | 1.1 s, 105 MB | 1.0 s, 271 MB |
+
+**Confirmed:** the login `engine_owner` can dump and restore without superuser rights. Rows, content, schema and privileges were equal afterwards. A change made after the snapshot did not reach the dump. Two databases can swap names in one transaction; the test then rolled it back, so the commit is untested.
+
+**Damaged dumps, 10,000 jobs, zstd**
+
+| Damage | `pg_restore --list` | `pg_restore` | Content |
+|---|---|---|---|
+| Cut in half, or the last 1 KB missing | Accepted | Failed | |
+| One byte changed at 20% or 80% | Accepted | Failed | |
+| One byte changed at 50% | Accepted | **Succeeded** | **Different** |
+
+**Consequence:** neither command proves that a backup is good. ADR-016 therefore keeps its own hash of every file and compares the restored content with the original.
+
+**Copying Bronze:** 2,000 files with 300 MB took 20 s with a flush after each, a second run without new files 0.3 s, and reading all of them again 13 s. Source and copy were on the same disk.
+**Not tested:** an external disk, a separate server, tables other than those an import fills, and interruptions.
+
+### E-017 · 2026-12-27 · Assumptions of the backup design that were wrong
+**Question:** do the parts work together the way the approved design says? Synthetic data, throwaway keys.
+
+**Wrong, and changed**
+
+| Assumption | What happened | Now |
+|---|---|---|
+| A separate network with one port on `127.0.0.1` isolates the drill | From the drill container, the main server answered at `host.docker.internal:5439` and at its container address, also with masquerading switched off. It still asked for a password | A network marked `internal` and no published port. All three tested addresses give no response, while the control from the main container succeeds. The program connects through `docker exec` |
+| Any helper process may run in a PostgreSQL container | PostgreSQL is process 1 there and adopts orphaned processes. One that was killed looked like a crashed session: it ended all connections and recovered | `init: true` for the drill, and exactly one process per `docker exec` everywhere |
+| `pyrage` reports a failed write | Version 1.4.0 reports success if the **last** write of an encryption fails, for example on a full disk. Then the end of the file is missing, up to 64 KB; a file of 5 KB is a single write, so all of it. Found by failing every write once | `core/encryption.py` keeps the error itself. The reading back after a backup would have found it too |
+| A finished folder can be renamed at once | Windows refused it once with "access denied", probably because a virus scanner still had a new file open (not proven) | Four more attempts within 4.4 s |
+
+**The main server** has the same weakness, since `compose.yaml` has no `init: true`. It did not crash: its log shows no recovery during all tests of this entry and of E-018. The backup starts only single processes there. Adding `init: true` is a recommendation; it needs a restart of the main container and was not done.
+
+**Confirmed**
+
+| Check | Result |
+|---|---|
+| File of 1 GB with `pyrage` | Encrypted in 3.0 s, decrypted in 2.4 and 2.5 s, at most 21 MB of memory, 0.03% larger |
+| Changed, cut, empty, or opened with another key | Always refused. The content before the damaged place has already been passed on, so nothing may be used before the end |
+| Exchange with the official `age` 1.4.0 | Works in both directions. Its key program makes post-quantum keys by default, which `pyrage` 1.4.0 refuses |
+| `pg_dump` into encryption, decryption into `pg_restore`, 10,000 jobs | 1.0 s and 2.8 s, same bytes, no file in between |
+| `pg_dump` killed halfway | The encrypted file **opens without an error**. Only the exit code of the program shows that something is missing |
+| Program on the host killed during a dump | `pg_dump` in the container ends by itself within 2 s |
+| Connection to the drill through `docker exec` | 0.19 s to connect, 2.7 ms per round trip, 50 MB in 0.95 s |
+
+One run each unless two values are given.
+**Consequence:** every one of these came from trying, not from reading. The isolation now has tests that fail if it is weakened.
+**Not tested:** other versions of Docker Desktop, and other systems than Windows.
+
+### E-018 · 2026-12-27 · Interrupted backups never look complete
+**Question:** can an interruption or damage lead to a backup that is trusted wrongly, change something that existed before, or leave readable data behind?
+**Method:** as in E-012. Every SQL statement, commit, file operation, started program and write into a stream is numbered, and a fresh run is interrupted at each number. The start is a system with one earlier backup and one import that is not backed up yet, all synthetic. Restores go into the drill environment. After each case the folder is checked with a key, all earlier files must be unchanged, no file may be readable, and the command is repeated.
+
+| Interruption | Create | Copy | Check | Restore |
+|---|---|---|---|---|
+| Process killed | 97 | 61 | 12 | 114 |
+| Power lost with half of a file written | 7 | 9 | 1 | |
+| Connection lost before a statement | 44 | | | 74 |
+| Connection lost after it | 44 | | | 74 |
+| File operation or write fails once | 47 | 61 | 12 | 39 |
+| From then on, every file operation fails | 39 | 61 | 12 | 17 |
+| `pg_dump`, `pg_restore`, `git` or `docker` killed | 6 | | | 1 |
+| **Total: 832** | **284** | **192** | **37** | **319** |
+
+**Result:** all 832 kept every rule, and repeating the command succeeded each time. The 655 cases of imports and recovery (E-012) were repeated and still pass. A drill killed while its environment was running was cleaned up by the next one, which then passed; a foreign Docker volume and network with a similar name stayed.
+**Do the tests notice mistakes?** 62 safety rules were broken one at a time, 37 of them new. The final run caught all 62, and the three unchanged copies passed.
+
+**Problems this work found**
+
+| Found by | Problem | Fixed |
+|---|---|---|
+| Failing every write | `pyrage` hides an error in the last write (E-017) | Yes |
+| Interrupting `copy` | An unfinished record stayed in the source folder until the next `create` | Every command now cleans up as soon as it holds the lock |
+| Interrupting `create` | Windows refused to rename a finished folder | Repeated for up to 4.4 s. The retry was needed again later, in a run without any fault |
+| Mutation check, first run | Three rules had no working test: finding a password that lies across two blocks, and reading a new backup and a new copy again. The code was right, the tests did not show it | Tests added |
+| Mutation check, first run | The unchanged copy failed too, so no result about the restore counted. One "difference" changed nothing, because the sample had a single company | The test now requires that rows change |
+| Reading the code against ADR-016 | The restore did not check the private configuration | It decrypts it in memory and compares the hash |
+| Asking what the check would miss | The comparison before and after a drill did not see a crash of the main server, because its start time stays the same | It also compares when the statistics were reset. Tested by crashing the drill server |
+
+**Limits**
+- Power loss is imitated by cutting a file in half. A disk that confirms writes it did not make is only found by reading again later.
+- The case "docker killed" ends the program on the host. The death of Docker Desktop itself was not tested.
+- In the complete run, three groups of cases first failed because the retry of a rename added a step and moved the numbering, not because of a broken rule. The rename now counts as one step, and these groups were repeated.
+
+**Regression:** the routine checks take 241 s (one run; 302 s before the restore part was reduced) instead of 75 to 87 s, with 454 tests instead of 309. Only one drill can run at a time, so its tests cannot run next to each other. The routine run interrupts each kind of restore step once; the complete sweep takes about 12 minutes and the mutation check 9.
+**To reproduce:** `python -m pytest tests/failure_injection --every-step` and `python -m tools.check_mutants`
+**Repeated before the commit:** the complete sweep in one piece, without a failure: the same 832 and 655 cases, in 21 minutes instead of 12. The routine checks took 327 s instead of 241 s. The code was the same, so times on this computer vary by up to 80%; the cause was not examined.
+
+### E-019 · 2026-12-27 · What a backup and an isolated restore cost
+**Dataset:** synthetic adverts of about 2.4 KB, this project's Git history, two throwaway keys. Backup folder on the same internal disk. Medians of three runs; the drill twice.
+
+| | 1,000 jobs | 10,000 jobs | 50,000 jobs |
+|---|---|---|---|
+| Create a backup and read it again | 0.75 s | 1.3 s | 4.1 s |
+| of that, imports have to wait | 0.07 s | 0.07 s | 0.07 s |
+| Check all hashes, without a key | 0.005 s | 0.02 s | 0.09 s |
+| Check with a key, decrypting everything | 0.014 s | 0.09 s | 0.41 s |
+| Copy to a second folder and check | 0.05 s | 0.10 s | 0.36 s |
+| Size without Bronze | 1.5 MB | 10.5 MB | 50.2 MB |
+| Bronze, stored once for all backups | 1.3 MB | 12.5 MB | 62.6 MB |
+| Isolated restore until everything is compared | 10.7–11.0 s | 11.7–11.9 s | 17.5 s |
+| of that, `pg_restore` with creating logins | 1.0–1.1 s | 1.8 s | 5.6–5.7 s |
+
+**Encryption against none, and compression** (`pg_dump` only, nothing written to disk, 50,000 jobs)
+
+| | Time | Size |
+|---|---|---|
+| zstd | 2.06 s (2.02 to 2.22) | 49.9 MB |
+| zstd, encrypted | 2.04 s (2.03 to 2.09) | 49.9 MB |
+| gzip | 4.5 s | 75.4 MB |
+| none | 2.9 s | 151.8 MB |
+
+**Decisions**
+- Encryption stays on always. Its cost is smaller than the variation between runs, because it works while `pg_dump` is still producing.
+- zstd stays: against gzip, half the time and a third less space.
+- The pipeline lock is held for the snapshot only. The approved design held it during the dump and the copying; it would have blocked imports for the whole backup.
+
+**Regression and trade-off: many small files.** 1,000 new files of 12 KB take 12 to 13 s, 5,000 take 61 s. Reading each of them for the first time after writing takes another 7 ms, later reads 0.5 ms. The pattern fits a virus scan on first use; that was not proven. With 50 new files a day this is about one second. A first backup of a year of them (18,250 files) would take about 6 minutes. That is calculated from these numbers, not measured. No change was made.
+
+**Memory:** 85 MB at every size, 79 MB of it before the backup starts. Nothing is loaded completely.
+
+**Full drill:** with 10,000 jobs and all packages installed into an empty environment, 182 s, of which the installation took 168 s. pip could use its cache of earlier downloads, so an empty computer needs longer; Phase 2 measured 6 minutes. **The first attempt failed:** one package (`dbt-core-experimental-parser`) exists only as source, and the drill had allowed only ready-built ones, unlike the runbook. The drill now uses the command from the runbook.
+
+**What this says about the targets:** nothing final. The recovery time of 30 minutes would also include a new computer, Windows, Docker, the image, the disk and the key, and a step that does not exist yet: making the restored database the current one. All times are for the internal disk; an external one was not available. The first two drills after writing the code took 26 and 34 s while other tests were running, so times depend strongly on what else the computer does.
+**To reproduce:** `python -m tests.performance.backup_benchmark create` (or `dump`, `files`, `drill`)
+
+### E-020 · 2026-12-27 · An init process prevents the crash, and costs nothing measurable
+**Question:** can the crash of E-017 be repeated on purpose, and does `init: true` prevent it without side effects?
+**Method:** only in the isolated drill project, with the same image as the main container and 50 MB of invented rows. Each case ran three times next to an open session. A crash counts only if the session is lost **and** the statistics are reset; both always agreed.
+
+| What ends | Crashes without init | With init |
+|---|---|---|
+| Orphaned process, killed by a signal | 3 of 3 | 0 of 3 |
+| Orphaned process, ends with code 2 | 3 of 3 | 0 of 3 |
+| The shell of a pipeline is killed, its two children become orphans | 3 of 3 | 0 of 3 |
+| Orphaned process, ends with code 1 | 0 of 3 | 0 of 3 |
+| Orphaned process, ends normally | 0 of 3 | 0 of 3 |
+| The only process of a `docker exec` is killed | 0 of 3 | 0 of 3 |
+| `docker exec` is killed on the host while `pg_dump` runs | 0 of 3 | 0 of 3 |
+
+An orphan is a process whose parent ended first. Process 1 of the container inherits it.
+
+| Side effect | Without init | With init |
+|---|---|---|
+| Process 1 | `postgres` | `docker-init` |
+| `docker stop` | Clean shutdown, code 0, 1.04 s | Clean shutdown, code 0, 0.99 s |
+| `docker kill`, then start | Recovers by itself | Recovers by itself |
+
+**Result:** cause and remedy are confirmed. New: a signal is not needed, exit code 2 is enough. The last two rows of the first table are how this project works with the main container, so it does not cause the crash itself. A pipeline typed by hand can.
+**Decision:** the drill keeps `init: true`. For the main container it is recommended (O5) but **not changed**: it needs an approval, and a restart in which the container is created again and the data volume is kept.
+**Limits:** Docker Desktop on this computer only. The stop times are one run each. The main container itself was not tested; it also has a published port, an automatic restart and limited logs, which the drill has not.
+**To reproduce:** `python -m tests.performance.init_experiment` (about four minutes)
+
+### E-021 · 2026-12-27 · Windows can sign a backup index
+**Question:** is the signature proposed in [ADR-017](decisions/ADR-017-backup-authenticity.md) possible without a new package? Throwaway keys, an invented index with 1,000 entries, `ssh-keygen` of Windows (OpenSSH 9.5p2), throwaway script.
+
+| Case | Result |
+|---|---|
+| Genuine | Accepted. Signing took 0.05 s, checking 0.04 s |
+| One character of the index changed | Refused |
+| Signed with another key | Refused |
+| Signed for another purpose | Refused |
+| Signature missing, or empty | Refused |
+| Key with a passphrase, and nobody there to type it | Waits without end; stopped after 20 s |
+
+**Consequence:** the approach works. A command that signs must refuse to start without a terminal, or it would hang.
+**Not shown:** that backups are protected. Nothing of this is built, and O3 stays open.

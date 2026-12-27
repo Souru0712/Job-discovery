@@ -8,20 +8,10 @@ from alembic import command
 
 from automation_engine.core.settings import Settings
 from automation_engine.storage.database import Role, connect
+from automation_engine.storage.fingerprint import CATALOG
 from automation_engine.storage.migrations import alembic_config, expected_revision, migrate
 from tools import build_schema_docs
 from tools.schema_db import temporary_database
-
-CATALOG = """
-SELECT 'column', c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull::text
-    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v') AND a.attnum > 0 AND NOT a.attisdropped
-UNION ALL SELECT 'constraint', conrelid::regclass::text, conname, pg_get_constraintdef(oid), '' FROM pg_constraint WHERE connamespace = 'public'::regnamespace
-UNION ALL SELECT 'index', tablename, indexname, indexdef, '' FROM pg_indexes WHERE schemaname = 'public'
-UNION ALL SELECT 'trigger', tgrelid::regclass::text, tgname, pg_get_triggerdef(oid), '' FROM pg_trigger WHERE NOT tgisinternal
-UNION ALL SELECT 'function', proname, '', prosrc, '' FROM pg_proc WHERE pronamespace = 'public'::regnamespace
-UNION ALL SELECT 'grant', table_name, grantee, privilege_type, '' FROM information_schema.table_privileges WHERE table_schema = 'public'
-UNION ALL SELECT 'column grant', table_name || '.' || column_name, grantee, privilege_type, '' FROM information_schema.column_privileges WHERE table_schema = 'public'
-ORDER BY 1, 2, 3, 4"""
 
 
 def catalog(settings: Settings, name: str) -> list[tuple]:
@@ -38,8 +28,9 @@ def test_down_and_up_restores_the_same_schema_and_repeating_changes_nothing(sett
         config = alembic_config(settings, name)
         config.cmd_opts = Namespace(x=["confirm=drop-all-data"])
         command.downgrade(config, "base")
-        left = {row[1] for row in catalog(settings, name)}
-        assert left <= {"alembic_version", "alembic_version.version_num"}
+        with temporary_database(migrated=False) as empty:
+            never_migrated, left = set(catalog(settings, empty)), set(catalog(settings, name))
+        assert never_migrated <= left and all(row[1].startswith("alembic_version") for row in left - never_migrated)
 
         migrate(settings, name)
         assert catalog(settings, name) == before

@@ -168,10 +168,11 @@ def scan(root: Path) -> tuple[list[FoundFile], list[Path]]:
 def is_intact(path: Path) -> bool:
     """Tell whether the content still matches the hash in the file's name."""
     match = _NAME.fullmatch(path.name)
-    return match is not None and _hash(path).startswith(match["hash"])
+    return match is not None and file_hash(path).startswith(match["hash"])
 
 
-def _hash(path: Path) -> str:
+def file_hash(path: Path) -> str:
+    """Return the SHA-256 of a file."""
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
@@ -180,7 +181,7 @@ def describe(root: Path, path: Path) -> tuple[BatchMetadata, StoredFile]:
     """Read what an intact file says about its batch."""
     with pq.ParquetFile(path) as file:
         metadata = _metadata(path, file.schema_arrow, file.metadata.num_rows)
-    return metadata, StoredFile(path.relative_to(root).as_posix(), _hash(path), path.stat().st_size)
+    return metadata, StoredFile(path.relative_to(root).as_posix(), file_hash(path), path.stat().st_size)
 
 
 def read(root: Path, relative_path: str, sha256: str) -> tuple[BatchMetadata, list[RawRecord]]:

@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     data_dir: Path = PROJECT_ROOT / "data"
     config_dir: Path = PROJECT_ROOT / "config"
     log_dir: Path = PROJECT_ROOT / "logs"
+    backup_dir: Path | None = None  # prepared with `engine backup init`
+    db_container: str = Field("automation-engine-postgres-1", pattern=r"^[a-z0-9][a-z0-9_.-]+$")  # runs pg_dump
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_retention_days: int = Field(30, ge=1)
 

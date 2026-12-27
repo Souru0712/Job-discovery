@@ -14,9 +14,15 @@ SCHEMA = "tests/integration/test_schema.py"
 DEPENDENCIES = "tests/integration/test_dependencies.py"
 RECOVERY = "tests/integration/test_recovery.py"
 COMMANDS = "tests/integration/test_commands.py"
-FAILURES = "tests/failure_injection"
+FAILURES = "tests/failure_injection/test_failures.py"
+BACKUP = "tests/integration/test_backup.py"
+BACKUP_FAILURES = "tests/failure_injection/test_backup_failures.py"
+DRILL = ("tests/integration/test_restore_drill.py", "tests/integration/test_whole_drill.py")
 SCRIPTS = Path(sys.executable).parent
 PARTS = {  # the longest first, so that short ones run next to them
+    # One part, because only one drill can run at a time.
+    "drill": [*PYTEST, *DRILL, f"{BACKUP_FAILURES}::TestRestore"],
+    "backup fail": [*PYTEST, BACKUP_FAILURES, "-k", "not TestRestore"],
     "failures": [*PYTEST, FAILURES, "-k", "not arbitrary"],
     "random kills": [*PYTEST, FAILURES, "-k", "arbitrary"],
     "lint": [str(SCRIPTS / "ruff"), "check", "."],
@@ -24,8 +30,9 @@ PARTS = {  # the longest first, so that short ones run next to them
     "types": [str(SCRIPTS / "mypy")],
     "unit": [*PYTEST, "tests/unit"],
     # Slow parts run apart from the rest. "integration" is everything the later lines do not name, so a new test always runs.
-    "integration": [*PYTEST, "tests/integration", f"--ignore={SCHEMA}", f"--ignore={RECOVERY}", f"--ignore={COMMANDS}", "-k", "not prefect and not dbt"],
+    "integration": [*PYTEST, "tests/integration", f"--ignore={SCHEMA}", f"--ignore={RECOVERY}", f"--ignore={COMMANDS}", *(f"--ignore={path}" for path in (BACKUP, *DRILL)), "-k", "not prefect and not dbt"],
     "recovery": [*PYTEST, RECOVERY],
+    "backup": [*PYTEST, BACKUP],
     "commands": [*PYTEST, COMMANDS],
     "schema": [*PYTEST, SCHEMA],
     "dbt": [*PYTEST, DEPENDENCIES, "-k", "dbt"],

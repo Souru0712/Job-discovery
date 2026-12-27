@@ -54,8 +54,8 @@ Details and a worked example are in [ADR-007](decisions/ADR-007-deterministic-sc
 | N1 | Idempotency | Repeating any stage leaves row counts and values unchanged | Hard requirement |
 | N2 | Independence | No AI service or Claude process is needed at runtime | Hard requirement |
 | N3 | Daily run duration | Under 10 minutes for 50 boards | Estimate; measure in Phase 3 |
-| N4 | Recovery point | 24 hours for application data | Daily backup; needs your approval |
-| N5 | Recovery time | 30 minutes | Estimate; measure with a restore drill in Phase 8 |
+| N4 | Recovery point | 24 hours for application data | Target, not shown. No regular backup exists. Definition on the [backup page](backup_design.md#measuring-rpo-and-rto) |
+| N5 | Recovery time | 30 minutes | Target, not shown. Parts measured with synthetic data on this computer (E-019); not from an external disk |
 | N6 | Memory | Under 6 GB for the whole system | The machine has 13.8 GB |
 | N7 | Confidentiality | Resumes, notes, salary targets and secrets never appear in Git or logs | Hard requirement |
 | N8 | Scale | Works at 10,000, 100,000 and 1,000,000 synthetic records | Benchmarked in Phase 7 |

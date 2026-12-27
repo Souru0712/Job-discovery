@@ -1,0 +1,43 @@
+# Isolated environment for the restore drill. Started and removed only by `python -m tools.restore_drill`.
+# Shares nothing with compose.yaml: own container, volume, network, database and passwords.
+name: automation-engine-drill
+
+services:
+  postgres:
+    # Same image as compose.yaml; a test compares them.
+    image: postgres:16.15-trixie@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+    # PostgreSQL as process 1 takes a killed helper process of `docker exec` for one of its own and restarts (E-017, E-020).
+    init: true
+    # The restore checks this name and refuses any other server.
+    command: ["postgres", "-c", "cluster_name=automation-engine-drill"]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --data-checksums --auth-host=scram-sha-256
+    secrets: [admin_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [isolated]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+      start_interval: 500ms
+    restart: "no"
+    shm_size: 256mb
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  isolated:
+    # No way out. On a normal network, Docker Desktop lets a container reach every port of this computer, also those that
+    # are bound to 127.0.0.1, and with them the main server (E-017).
+    internal: true
+
+secrets:
+  admin_password:
+    environment: DRILL_ADMIN_PASSWORD
+
+volumes:
+  pgdata:
