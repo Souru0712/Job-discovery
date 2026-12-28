@@ -108,7 +108,8 @@ Nothing deletes old backups. To remove one, delete its folder under `backups\`. 
 | `not in the backup, because it is missing` or `damaged` | A Bronze file is lost. The rest of the backup is good. See [After an interruption](#after-an-interruption) |
 | `was changed or damaged`, `is missing` | The backup cannot be trusted. Create a new one. For a copy, run `backup copy` again, which repairs shared files; a damaged file under `backups\` stays damaged |
 | `Changes that are not committed to Git are not in the backup` | Commit, if they matter |
-| The drill fails with `is waiting to be loaded` | The backup is good, but an import was not finished when it was made. Run `engine batch recover`, then make a new backup |
+| The drill fails with `` `engine batch recover` failed with the restored code `` | An import was unfinished when the backup was made, and recovery cannot finish it. The reason follows. Run `engine batch recover` in the original system, act on its message as described [below](#after-an-interruption), then make a new backup |
+| The drill fails with `connection timeout expired` | Probably the computer was too busy; the cause is not proven (E-025). This says nothing about the backup. Close other heavy programs and repeat the drill. If it fails again on an idle computer, the explanation is wrong and needs a new look |
 | `The drill left something behind` | `docker compose -p automation-engine-drill down -v`. The `-v` is safe for this project name only |
 
 ### Remove decrypted data

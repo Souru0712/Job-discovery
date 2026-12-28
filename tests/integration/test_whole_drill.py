@@ -5,13 +5,19 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
+import psycopg
 import pytest
 
 from automation_engine.core.settings import PROJECT_ROOT, get_settings
+from automation_engine.ingestion.csv_file import collect_csv
+from automation_engine.monitoring.ledger import pipeline_run
+from automation_engine.storage import batches, sources
 from automation_engine.storage.backup_folder import BackupFolder
 from automation_engine.workflows.backup.create import create
-from tests.backup_sample import file_contents, import_csv, make_repository, make_system, new_folder
+from automation_engine.workflows.job_search import ingest
+from tests.backup_sample import SOURCE, csv, file_contents, import_csv, make_repository, make_system, new_folder
 from tools import restore_drill
 from tools.restore_drill import DRILL_PROJECT, docker, drill_resources, main_system, other_resources, run_drill
 from tools.schema_db import temporary_database
@@ -69,6 +75,29 @@ def test_drill_after_a_killed_one_restores_and_removes_only_its_own_things(whole
     event = folder.events(backup_id)[-1]
     assert (event.check, event.passed, event.details["problems"], event.details["full"]) == ("restored", True, 0, False)
     assert event.details["recovery_seconds"] >= sum(event.details["seconds"].values()) - event.details["seconds"]["clean up"] - 1
+
+
+def test_backup_with_unfinished_imports_passes_and_the_restored_code_finishes_them(tmp_path):
+    def collect(name):  # the first half of an import, without the load
+        (tmp_path / name).write_text(csv(name), encoding="utf-8")
+        with ingest.pipeline_connection(settings) as conn, pipeline_run(conn, "import_csv") as run_id:
+            ingest.store(conn, settings.data_dir, sources.find(conn, SOURCE), run_id, lambda: collect_csv(tmp_path / name))
+
+    with temporary_database() as database:
+        settings = make_system(database, tmp_path / "system")
+        with patch.object(batches, "mark_stored", side_effect=psycopg.OperationalError), pytest.raises(psycopg.OperationalError):
+            collect("unregistered")  # the file is complete, but the database does not know it yet
+        collect("waiting")
+        with ingest.pipeline_connection(settings) as conn:
+            assert [b.status for b in batches.find_all(conn)] == ["loaded", "loaded", "running", "stored"]
+        folder, keys = new_folder(tmp_path / "backups")
+        backup_id, main = create(settings, folder).backup_id, main_system(settings)
+        result = run_drill(settings, folder, backup_id, keys[0])
+        assert result.problems == []
+        assert main_system(settings) == main, "only the restored copy is changed"
+    assert any("1 file(s) registered" in note and "2 batch(es) loaded" in note for note in result.notes), result.notes
+    assert any("4 batch(es) checked, 0 problem(s)" in note for note in result.notes), result.notes
+    assert [e.passed for e in folder.events(backup_id) if e.check == "restored"] == [True]
 
 
 def test_failed_drill_is_recorded_cleaned_up_and_does_not_start_unknown_code(whole, tmp_path, monkeypatch, capsys):

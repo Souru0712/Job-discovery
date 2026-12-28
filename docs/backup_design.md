@@ -156,7 +156,7 @@ This finds accidents. It is no protection against someone who changes a backup o
 | A drill is killed | The next one finds the leftovers by their label, removes them and says so. An operating system lock allows only one drill at a time |
 | Code from the backup does harm | It is started only if this project knows its commit. Anyone can encrypt a file with a public key |
 
-**Steps:** check all hashes, start the server, create the logins, decrypt the dump straight into `pg_restore` in one transaction, restore Bronze and code, compare everything, then let the restored code run `db migrate`, `db check` and `batch verify`. The result is recorded as **restored** and everything is removed, also after a failure.
+**Steps:** check all hashes, start the server, create the logins, decrypt the dump straight into `pg_restore` in one transaction, restore Bronze and code, compare everything, then let the restored code run `db migrate`, `db check`, `batch recover` and `batch verify`. Recovery finishes imports that were unfinished when the backup was made, as after a real restore. It runs after the comparison, so it cannot hide a difference. The result is recorded as **restored** and everything is removed, also after a failure.
 
 ## Key procedure
 

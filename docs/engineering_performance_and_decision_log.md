@@ -38,7 +38,7 @@ A dated record of what was decided, what was measured, and what changed as a res
 | [013](decisions/ADR-013-versioned-evaluation-inputs.md) | Separate versions for profile, preferences and scoring | Constraint tests, E-008 |
 | [014](decisions/ADR-014-local-infrastructure.md) | One pinned container, four logins | Privilege tests, E-007, E-011 |
 | [015](decisions/ADR-015-csv-import-and-bulk-load.md) | Strict CSV import, loaded as one set | Property tests, E-013 |
-| [016](decisions/ADR-016-backup-and-restore.md) | Encrypted backups, proven by an isolated restore | E-016 to E-020, E-022, E-023 |
+| [016](decisions/ADR-016-backup-and-restore.md) | Encrypted backups, proven by an isolated restore | E-016 to E-020, E-022 to E-025 |
 | [017](decisions/ADR-017-backup-authenticity.md) | Signed backups. Proposed, not built | E-021, feasibility only |
 
 ## Log
@@ -424,3 +424,27 @@ An orphan is a process whose parent ended first. Process 1 of the container inhe
 **Fix:** a new result always gets a later time than the newest one that exists. Tested with a clock that stands still and one that goes back. The rule was added to the mutation check.
 **Repeated after the fix:** all 832 cases of the backup and 655 of imports and recovery kept every rule, and all 63 broken rules were caught. The sweep ran in four parts side by side, so its times cannot be compared with E-018.
 **Lesson:** a test that fails now and then can be right. Repeating it until it passes would have hidden this.
+
+### E-024 · 2026-12-27 · The drill accepts a backup with unfinished imports
+**Problem:** E-022 found that the drill failed for a good backup while a batch waited to be loaded. Reading the recovery code showed a second trigger: an import that ended after its file was complete, but before the database knew it. `batch verify` calls such a file "not in use by any batch".
+**Reproduced first:** a new test with both kinds of unfinished import failed with exactly these two messages.
+**Fix:** the restored code runs `batch recover` before `batch verify`, as the runbook asks for after a restore. The comparison with the original comes before both, so recovery cannot hide a difference. Only the restored copy is changed.
+**After the fix:** the drill passes, one file is registered, two batches are loaded and all four are intact. The original stays as it was.
+**Still a failure, on purpose:** an import that recovery cannot finish, for example because its source is not registered. Tried once by hand; the drill fails and names the reason. The original system has the same problem then, and a person must act.
+**Cost:** one more start of the command line in every drill.
+
+### E-025 · 2026-12-27 · A drill failed because a connection took more than 5 s
+**Found:** one drill failed while checking E-024: `batch verify` of the restored code could not connect within 5 s. Three test suites were running side by side. The backup was good.
+**Root cause: not proven. Likely explanation:** a busy computer. The drill publishes no port, so every connection first starts a process in the container, and that takes longer under load. The limit of 5 s was chosen for a direct connection.
+
+| Time until the server answers through such a process | Connections | Median | Slowest |
+|---|---|---|---|
+| Only the drill part of the checks running | 68 | 0.26 s | 0.44 s |
+| Routine checks and failure sweep at the same time | 772 | 0.36 to 0.74 s | 2.13 s |
+| Failure sweeps and broken-rule check at the same time | 576 | 0.53 s | 3.89 s |
+
+None of these took longer than 5 s, so the failure itself was not seen again. The measurement ends at the first answer of the server and leaves out the login.
+**Mitigation:** connections to the drill may take 30 s, also those of the restored code. The limit of the application stays at 5 s. A new test delays a connection by 7 s: before the change it failed with the same message, now it passes. This shows that a slow connection leads to this failure, not what made the real one slow.
+**After both changes (E-024, E-025):** all 466 tests pass, also with the other suites running next to them. All 832 cases of the backup and 655 of imports and recovery kept every rule, and all 63 broken rules were caught.
+**Trade-off:** if the server of the drill does not answer at all, the drill says so later.
+**Not measured:** a computer under even higher load. A drill that reports `connection timeout expired` says nothing about the backup and should be repeated.

@@ -144,7 +144,8 @@ class DrillEnvironment:
             passwords = {f"db_{role}_password": secrets.token_urlsafe(24) for role in ("admin", "owner", "app", "reader")}
             compose("up", "--detach", "--wait", password=passwords["db_admin_password"])
             self.tunnel = Tunnel()
-            self.settings = Settings(_env_file=None, db_host="127.0.0.1", db_port=self.tunnel.port, db_name=DRILL_DATABASE, db_container=CONTAINER, **passwords,
+            # Every connection starts a process in the container first. On a busy computer that alone can take seconds.
+            self.settings = Settings(_env_file=None, db_host="127.0.0.1", db_port=self.tunnel.port, db_name=DRILL_DATABASE, db_container=CONTAINER, **passwords, db_connect_timeout_seconds=30,
                                      data_dir=self.folder / "data", config_dir=self.folder / "config", log_dir=self.folder / "logs", backup_dir=None)
         except BaseException:
             self.__exit__(None, None, None)
@@ -174,7 +175,7 @@ class DrillEnvironment:
     def variables(self) -> dict[str, str]:
         """Return the environment of a program that must use this environment, however it looks for settings."""
         s = self.settings
-        named = {"DB_HOST": s.db_host, "DB_PORT": s.db_port, "DB_NAME": s.db_name, "DATA_DIR": s.data_dir, "CONFIG_DIR": s.config_dir, "LOG_DIR": s.log_dir}
+        named = {"DB_HOST": s.db_host, "DB_PORT": s.db_port, "DB_NAME": s.db_name, "DB_CONNECT_TIMEOUT_SECONDS": s.db_connect_timeout_seconds, "DATA_DIR": s.data_dir, "CONFIG_DIR": s.config_dir, "LOG_DIR": s.log_dir}
         named |= {f"DB_{role}_PASSWORD": getattr(s, f"db_{role.lower()}_password").get_secret_value() for role in ("ADMIN", "OWNER", "APP", "READER")}
         return clean_environment() | {f"ENGINE_{name}": str(value) for name, value in named.items()}
 
@@ -239,7 +240,10 @@ def check_code(environment: DrillEnvironment, code: Path, commit: str, full: boo
         where = subprocess.run([python, "-c", "import automation_engine; print(automation_engine.__file__)"], capture_output=True, text=True, cwd=code, env=environment.variables() | {"PYTHONPATH": str(code / "src")})
         if not Path(where.stdout.strip() or ".").resolve().is_relative_to(code.resolve()):
             raise EngineError("Python would not use the restored code")
-        answers = [run_code(environment, code, python, *command) for command in (("db", "migrate"), ("db", "check"), ("batch", "verify"))]
+        # An import can be unfinished at the moment of a backup, and `batch verify` rightly complains about it. Recovery finishes
+        # it, as after a real restore. The comparison with the original is over by now, so this cannot hide a difference.
+        commands = (("db", "migrate"), ("db", "check"), ("batch", "recover"), ("batch", "verify"))
+        answers = [run_code(environment, code, python, *command) for command in commands]
         return [answer for answer in answers if answer]
 
 

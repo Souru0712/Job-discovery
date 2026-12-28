@@ -36,6 +36,7 @@ from automation_engine.workflows.backup.restore import (
 )
 from automation_engine.workflows.job_search import ingest, recovery
 from tests.backup_sample import csv, file_contents, import_csv, make_repository, make_system, new_folder
+from tools import restore_drill
 from tools.restore_drill import (
     CONTAINER,
     DrillEnvironment,
@@ -283,6 +284,14 @@ def test_main_passwords_do_not_open_the_drill_and_programs_get_only_drill_settin
     given = drill.variables()
     assert not [s for s in main.secret_values() if s in given.values()] and "PGHOST" not in given and "COMPOSE_FILE" not in given
     assert given["ENGINE_DB_PORT"] == str(drill.settings.db_port) != str(main.db_port)
+
+
+def test_slow_start_of_a_connection_is_no_failure(drill, monkeypatch):
+    monkeypatch.setattr(restore_drill, "RELAY", f"sleep {get_settings().db_connect_timeout_seconds + 2};{restore_drill.RELAY}")
+    with connect(drill.settings, Role.ADMIN, dbname="postgres") as conn:
+        assert conn.execute("SELECT 1").fetchone() == (1,)
+    # The restored code reads its settings from the environment.
+    assert int(drill.variables()["ENGINE_DB_CONNECT_TIMEOUT_SECONDS"]) == drill.settings.db_connect_timeout_seconds
 
 
 def test_killed_helper_process_does_not_restart_the_server(drill):

@@ -77,9 +77,9 @@ O2 has two parts, and evidence for one says nothing about the other:
 | `pipeline_metrics`, `data_quality_results` | Nothing writes to them | 7 |
 
 **Test results, 2026-12-27, in Docker**
-- 464 tests pass: 140 unit, 293 integration, 31 failure injection. Eight more run only in the complete sweep below. Lint, format and type checks pass. Run in two parts this time. In one piece, `python -m tools.run_checks` took 241 and 327 s with 454 tests (E-018).
-- Every step interrupted: 832 of 832 cases for the backup and 655 of 655 for imports kept all rules, again after the last change to the backup code (E-023), and so did 20 kills at random moments (E-012, E-018).
-- 63 safety rules broken on purpose, 38 of them for the backup: all caught, unchanged copies passed (E-018, E-023).
+- 466 tests pass: 140 unit, 295 integration, 31 failure injection. Eight more run only in the complete sweep below. Lint, format and type checks pass. Run in two parts this time. In one piece, `python -m tools.run_checks` took 241 and 327 s with 454 tests (E-018).
+- Every step interrupted: 832 of 832 cases for the backup and 655 of 655 for imports kept all rules, again after the last change to the drill (E-025), and so did 20 kills at random moments (E-012, E-018).
+- 63 safety rules broken on purpose, 38 of them for the backup: all caught, unchanged copies passed (E-018, E-023, E-025).
 - The external disk exercise was rehearsed with throwaway keys and a second folder on the internal disk (E-022). That is no evidence for O1.
 - PostgreSQL killed while loading 50,000 records: completed from Bronze (E-015).
 
@@ -87,8 +87,8 @@ O2 has two parts, and evidence for one says nothing about the other:
 - **No real backup exists** (O1). The database lives in one Docker volume and the Bronze files in one folder, both on one disk.
 - A backup could be forged by anyone who can write to its disk, and nothing would notice (O3).
 - The main container has no init process (O5). Until then: never run several processes in one `docker exec` there. The project itself starts only single ones, which did no harm in the test (E-020).
-- **The restore drill reports a failure for a good backup** if a batch was stored but not yet loaded when the backup was made, for example after an interrupted import. The comparison passes, but `batch verify` of the restored code ends with an error, because a batch is waiting (E-022). Until this is fixed, run `engine batch recover` before `backup create`.
 - Two old swap files of Docker's Linux system from before the last start of the computer are in `%TEMP%`. They may contain parts of its memory (O4). They were not touched.
+- **One drill failed because a connection took more than 5 s, and the root cause is not proven** (E-025). Load is the likely explanation: connections got slower under load, but none of those measured took more than 3.9 s. The drill now allows 30 s, which makes the failure less likely and does not explain it.
 - One locked package, `dbt-core-experimental-parser`, exists only as source, so installing it runs its build code (E-019).
 - No source is registered, and nothing was imported into the project's database. Importing needs your own permission assessment for `csv:manual`.
 - A batch is held in memory: 318 MB at 10,000 synthetic records. Larger imports are estimated only, and real adverts are longer (E-013).
