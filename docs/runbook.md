@@ -74,7 +74,7 @@ Do this in your own terminal. Never paste a private key into a chat, a file of t
 .venv\Scripts\engine backup keys create --out E:\recovery.key
 ```
 
-Put the content of `working.key` into your password manager. Print `recovery.key`, or keep it on a stick in another place than the backup disk. Then prepare both folders with the two **public** keys, which start with `age1`:
+Open the files with Notepad. Put the one line of `working.key` that starts with `AGE-SECRET-KEY-` into your password manager, not the whole file: pasted later, its other lines would run as commands and show the key. Write the same line of `recovery.key` on paper, or keep it on a stick in another place than the backup disk. Then prepare both folders with the two **public** keys, which start with `age1`:
 
 ```powershell
 .venv\Scripts\engine backup init C:\Backups\engine --public-key <first> --public-key <second>
@@ -94,9 +94,9 @@ Add `ENGINE_BACKUP_DIR=C:\Backups\engine` to `.env`.
 | Copy to the external disk | `.venv\Scripts\engine backup copy F:\engine` |
 | Check the external copy, best after reconnecting the disk | `.venv\Scripts\engine backup verify --folder F:\engine` |
 | See what is created, verified, copied and restored | `.venv\Scripts\engine backup list` |
-| Prove that a backup can be restored | `.venv\Scripts\python -m tools.restore_drill F:\engine --key-file E:\working.key` |
+| Prove that a backup can be restored | `.venv\Scripts\python -m tools.restore_drill F:\engine` |
 
-The drill takes about half a minute for small data. With `--full` it also installs all packages, which takes minutes and needs the internet. Without `--key-file` it asks for the key and does not show it. It never touches the main database and removes only what it created itself.
+The drill takes about half a minute for small data. With `--full` it also installs all packages, which takes minutes and needs the internet. It asks for the key and does not show it. Fetch the key from where it is kept, so that the drill tests this too; `--key-file` reads it from a file instead. It never touches the main database and removes only what it created itself.
 
 Nothing deletes old backups. To remove one, delete its folder under `backups\`. Never delete anything under `bronze\`, because other backups need it.
 
@@ -109,7 +109,7 @@ Nothing deletes old backups. To remove one, delete its folder under `backups\`. 
 | `was changed or damaged`, `is missing` | The backup cannot be trusted. Create a new one. For a copy, run `backup copy` again, which repairs shared files; a damaged file under `backups\` stays damaged |
 | `Changes that are not committed to Git are not in the backup` | Commit, if they matter |
 | The drill fails with `` `engine batch recover` failed with the restored code `` | An import was unfinished when the backup was made, and recovery cannot finish it. The reason follows. Run `engine batch recover` in the original system, act on its message as described [below](#after-an-interruption), then make a new backup |
-| The drill fails with `connection timeout expired` | Probably the computer was too busy; the cause is not proven (E-025). This says nothing about the backup. Close other heavy programs and repeat the drill. If it fails again on an idle computer, the explanation is wrong and needs a new look |
+| The drill fails with `connection timeout expired` | Probably the computer was too busy or too slow; the cause is not proven (E-025). This says nothing about the backup. Plug the laptop in, close other heavy programs, and note power mode and free memory. Then repeat the drill. If it fails again on an idle computer, the explanation is wrong and needs a new look |
 | `The drill left something behind` | `docker compose -p automation-engine-drill down -v`. The `-v` is safe for this project name only |
 
 ### Remove decrypted data
@@ -162,7 +162,7 @@ A backup contains no password. On a new computer, `tools.create_env` makes new o
 
 | Task | Command |
 |---|---|
-| Everything, 4 to 6 minutes | `.venv\Scripts\python -m tools.run_checks` |
+| Everything, 4 to 6 minutes; 14 in one run on battery (E-025) | `.venv\Scripts\python -m tools.run_checks` |
 | Unit tests, no database | `.venv\Scripts\python -m pytest tests/unit` |
 | Failure injection at every step, 12 to 21 minutes | `.venv\Scripts\python -m pytest tests/failure_injection --every-step` |
 | Break safety rules on purpose, 9 minutes | `.venv\Scripts\python -m tools.check_mutants` (`backup:` as argument checks only those of the backup) |

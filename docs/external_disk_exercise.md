@@ -2,7 +2,7 @@
 
 Shows that an encrypted backup on an external disk can be restored, with your own keys. It uses **invented records only**, from a separate system. The real database `automation_engine` is not part of it.
 
-**State:** prepared and rehearsed with throwaway keys on the internal disk (E-022 in the [log](engineering_performance_and_decision_log.md)), **not carried out**. It closes O1 if every step below passes. It does not close O3 (origin of a backup), O4 (protection of decrypted data) or O6 (making a restored database the current one).
+**State:** prepared and rehearsed with throwaway keys on the internal disk (E-022 and E-026 in the [log](engineering_performance_and_decision_log.md)), **not carried out**. It closes O1 if every step below passes. It does not close O3 (origin of a backup), O4 (protection of decrypted data) or O6 (making a restored database the current one).
 
 ## The synthetic system
 
@@ -32,50 +32,70 @@ Shows that an encrypted backup on an external disk can be restored, with your ow
 
 ## Decide first
 
-You wanted to review these two before the exercise. Neither is needed for invented records; both are needed before a backup of real data is trusted.
+Neither is needed for invented records. Both are needed before a backup of real data is trusted. The answers below come from the review of 2026-12-27.
 
-**O3, [ADR-017](decisions/ADR-017-backup-authenticity.md): signed backups**
+**O3, [ADR-017](decisions/ADR-017-backup-authenticity.md): signed backups. All five approved on 2026-12-29**, not built yet
 
-| # | Decision | Proposed | If you decide otherwise |
-|---|---|---|---|
-| 1 | Sign with `ssh-keygen`, which Windows contains | Yes | Another program to install, or an own format |
-| 2 | A person signs, as a separate step after `create` | Yes | A signing key without protection on this computer |
-| 3 | A restore refuses an unsigned backup, without a way around it | Yes | One careless option makes the signature worthless |
-| 4 | One signing key with a passphrase on the key stick, no copy | Yes | A copy is one more thing to steal, and a lost key can be replaced |
-| 5 | Accepted: a signature does not show that a backup is the newest | Yes | Needs a record outside the disk, not designed |
-
-**O4, [decrypted data](backup_design.md#decrypted-data-in-a-drill)**
-
-| # | Question | Recommendation |
+| # | Decision | Approved |
 |---|---|---|
-| 1 | Is `C:` fully encrypted, with protection on? | Run the command below as administrator |
-| 2 | Where is the BitLocker recovery key, and who can reach it? | Not only on this computer |
-| 3 | Should the drill keep its database in memory only? | Decide after a test, which has not been made |
-| 4 | Are other programs of your Windows account, the page file and the swap file accepted as risks? | Yes, for one person on an encrypted computer |
+| 1 | Sign with `ssh-keygen`, which Windows contains | Yes |
+| 2 | A person signs, as a separate step after `create` | Yes |
+| 3 | A restore refuses an unsigned backup, without a way around it | Yes |
+| 4 | Signing key with a passphrase, on a stick away from the backup disk, and **a protected recovery copy** in another place. Never the same key as for encryption | Changed. Revision 1 had no copy |
+| 5 | A signature does not show that a backup is the newest | Accepted and documented |
 
-```powershell
-manage-bde -status C:
-```
+**O4, [decrypted data](backup_design.md#decrypted-data-in-a-drill). Not decided yet**
+
+| # | Question | Answer of the review | Still open |
+|---|---|---|---|
+| 1 | Is `C:` encrypted, with protection on? | Check it, do not assume it | Step 1 below |
+| 2 | Where is the BitLocker recovery key? | Away from this computer: in the password manager, and an offline copy | You check where yours is |
+| 3 | Should the drill keep its database in memory only? | Not approved | A test whether it is practical, and whether it really keeps data off the disk |
+| 4 | Are page file, swap file and Docker volume accepted as risks? | Only after step 1 shows that `C:` is encrypted. Deleting a file does not erase it | Your decision after step 1 |
 
 ## What you need
 
 - An external disk for the backup, below `F:`. A few MB are enough.
 - A **second** removable stick for the keys, below `E:`. Keys and backups must never be on the same disk.
-- Your password manager, and paper or a printer for the recovery key.
-- The [age program](https://github.com/FiloSottile/age/releases), for step 9.
-- Docker Desktop running. About half an hour.
+- Your password manager, and paper for the recovery key.
+- The [age program](https://github.com/FiloSottile/age/releases), for step 10.
+- Docker Desktop running.
+- The laptop **plugged in**, in one power mode from beginning to end, and no other heavy programs. The times are part of the result, and a drill has failed once for a reason that is not proven (E-025).
+- About an hour (estimate).
 
-Run everything in your own terminal, from the project folder. **Never paste a private key into a chat.** Keys start with `AGE-SECRET-KEY-`; only the ones that start with `age1` are public.
+Use a terminal window of Windows, from the project folder, and not the terminal panel of the Claude app, which the assistant can read. **Never paste a private key into a chat.** Private keys start with `AGE-SECRET-KEY-`; only the ones that start with `age1` are public.
 
 ## Steps
 
-**1. Start the synthetic system.** It exists already and is filled. Expected: `start done`. If you have removed it, use `create` instead.
+**1. Check and record the encryption of `C:`.** Open PowerShell **as administrator** for this command only:
+
+```powershell
+manage-bde -status C:
+```
+
+| Line | Needed |
+|---|---|
+| `Conversion Status` | `Fully Encrypted` or `Used Space Only Encrypted` |
+| `Percentage Encrypted` | `100.0%` |
+| `Protection Status` | `Protection On` |
+
+Write the three values into the [result](#result), also if they are not as needed. **If one is not, stop here:** in the next steps your real keys pass through the memory of this computer, and Windows can write memory to its page file on `C:`. With `Used Space Only Encrypted`, everything written since then is encrypted, but remains of older deleted files may not be. That is fine here and has to be considered for O4.
+
+This output contains no secret. The output of `manage-bde -protectors -get` does: it shows the recovery key, so never send that.
+
+Record the power mode too:
+
+```powershell
+powercfg /getactivescheme
+```
+
+**2. Start the synthetic system.** It exists already and is filled. Expected: `start done`. If you have removed it, use `create` instead.
 
 ```powershell
 .venv\Scripts\python -m tools.backup_test start
 ```
 
-**2. Create two keys** on the key stick. These are your real keys, and you can keep them for real backups later.
+**3. Create two keys** on the key stick. These are your real keys, and you can keep them for real backups later.
 
 ```powershell
 .venv\Scripts\engine backup keys create --out E:\working.key
@@ -85,9 +105,22 @@ Run everything in your own terminal, from the project folder. **Never paste a pr
 .venv\Scripts\engine backup keys create --out E:\recovery.key
 ```
 
-Put the content of `working.key` into the password manager. Print `recovery.key` or write it down, and keep it away from the backup disk.
+Open both files with Notepad, not in a terminal, which keeps what it has shown. Then store them where they will really be kept:
 
-**3. Prepare both backup folders** with the two public keys. The name `engine-synthetic` keeps them apart from real backups later.
+| Key | Place |
+|---|---|
+| Working key | Password manager. **Only the line that starts with `AGE-SECRET-KEY-`**, not the whole file |
+| Recovery key | The same line on paper, away from the backup disk |
+
+If you paste the whole file later, its first line answers the question for the key, and PowerShell runs the others as commands. The key is then readable on the screen (tried with a throwaway key, E-026).
+
+Step 4 needs the two **public** keys, which the commands have printed. **Now eject the key stick and unplug it.** It stays unplugged until step 12, so every later step can only work with the stored keys. Expected: `False`.
+
+```powershell
+Test-Path E:\
+```
+
+**4. Prepare both backup folders** with the two public keys. The name `engine-synthetic` keeps them apart from real backups later.
 
 ```powershell
 .venv\Scripts\python -m tools.backup_test engine backup init backup_test\backups --public-key <first> --public-key <second>
@@ -97,7 +130,7 @@ Put the content of `working.key` into the password manager. Print `recovery.key`
 .venv\Scripts\python -m tools.backup_test engine backup init F:\engine-synthetic --kind external --public-key <first> --public-key <second>
 ```
 
-**4. Create a backup and copy it** to the external disk.
+**5. Create a backup and copy it** to the external disk.
 
 ```powershell
 .venv\Scripts\python -m tools.backup_test engine backup create
@@ -107,34 +140,44 @@ Put the content of `working.key` into the password manager. Print `recovery.key`
 .venv\Scripts\python -m tools.backup_test engine backup copy F:\engine-synthetic
 ```
 
-**5. Eject the disk, unplug it, connect it again.** Without this, the next step could read from memory instead of the disk. Check that it still has the same letter.
+**6. Eject the disk, unplug it, connect it again.** Without this, the next step could read from memory instead of the disk. Check that it still has the same letter. The key stick stays unplugged.
 
-**6. Verify it on the disk.** Expected: `0 problem(s)`.
+**7. Verify it on the disk.** Expected: `0 problem(s)`.
 
 ```powershell
 .venv\Scripts\python -m tools.backup_test engine backup verify --folder F:\engine-synthetic
 ```
 
-**7. Test both keys from where they are kept**, not from the stick. Copy the working key from the password manager, and type the recovery key from paper. The command asks for the key and does not show it. Expected both times: `This key opens ...`.
+**8. Test both keys from where they are kept.** Run the command twice: copy the working key from the password manager, then type the recovery key from paper. It asks for the key and does not show it. Paste only after `Private key:` has appeared. Expected both times: `This key opens ...`.
+
+If the clipboard history of Windows is on (`Win`+`V`), it may keep the key. Switch it off first, or delete the entry afterwards.
 
 ```powershell
 .venv\Scripts\python -m tools.backup_test engine backup keys check --folder F:\engine-synthetic
 ```
 
-**8. Restore from the external disk**, once with each key. The second time also installs all packages, as on an empty computer. Expected: `The backup was restored, and equals the original`.
+If the recovery key is refused, the paper contains a mistake. Connect the stick, correct the paper, unplug the stick again and repeat this step.
+
+**9. Restore from the external disk, with the stored keys.** Both commands ask for the key, as in step 8. There is no key file in them on purpose: a restore with the files of step 3 would not show that you can get your keys back. Expected both times: `The backup was restored, and equals the original`.
+
+First with the **working key from the password manager**:
 
 ```powershell
-.venv\Scripts\python -m tools.backup_test drill F:\engine-synthetic --key-file E:\working.key
+.venv\Scripts\python -m tools.backup_test drill F:\engine-synthetic
 ```
 
+Then with the **recovery key from paper**. This one also installs all packages, as on an empty computer:
+
 ```powershell
-.venv\Scripts\python -m tools.backup_test drill F:\engine-synthetic --key-file E:\recovery.key --full
+.venv\Scripts\python -m tools.backup_test drill F:\engine-synthetic --full
 ```
 
-**9. Open the backup without this project**, with the `age` program. `<id>` is the name that `create` printed.
+`recovery_seconds` starts after the key was entered. Getting the key takes time as well in a real loss, so note roughly how long it took.
+
+**10. Open the backup without this project**, with the `age` program and one of the stored keys. `<id>` is the name that `create` printed. If `age` is not found, write the full path of `age.exe` instead. PowerShell asks for the key, shows stars and hands it to `age`, so no key file is needed. A warning about quantum computers is normal.
 
 ```powershell
-age -d -i E:\recovery.key -o "$env:TEMP\synthetic-manifest.json" F:\engine-synthetic\backups\<id>\manifest.json.age
+[Net.NetworkCredential]::new('', (Read-Host 'Private key' -AsSecureString)).Password | age -d -i - -o "$env:TEMP\synthetic-manifest.json" F:\engine-synthetic\backups\<id>\manifest.json.age
 ```
 
 The file must contain readable text with the same `backup_id`. Then delete it:
@@ -143,33 +186,45 @@ The file must contain readable text with the same `backup_id`. Then delete it:
 Remove-Item "$env:TEMP\synthetic-manifest.json"
 ```
 
-**10. Show the result.** Expected: created, verified, copied externally and restored are all marked. This list and the output of step 8 contain no secret, so you can send them to me.
+**11. Show the result.** Expected: created, verified, copied externally and restored are all marked. This list and the outputs of steps 1 and 9 contain no secret, so you can send them to me.
 
 ```powershell
 .venv\Scripts\python -m tools.backup_test engine backup list --folder F:\engine-synthetic
 ```
 
-**11. Tidy up.** Delete `working.key` and `recovery.key` from the stick if it stays at the computer. Unplug the disk and keep it somewhere else.
+**12. Tidy up.** Unplug the backup disk and keep it somewhere else. Only now, when both stored keys have worked, delete `working.key` and `recovery.key` from the stick. Deleted files can be recovered from a stick, so keep it as safe as the keys themselves, and do not lend it or use it for backups.
 
 ## Result
 
 To be filled in when it has been carried out. Until then nothing on this page is evidence.
 
+| To record | Step | Value |
+|---|---|---|
+| Date | | |
+| BitLocker on `C:`: conversion status, percentage, protection status | 1 | |
+| Plugged in, and power mode | 1 | |
+| Key stick unplugged (`Test-Path` gave `False`) | 3 | |
+| Where each key came from: only the kind of place, such as "password manager" | 8, 9, 10 | |
+| `recovery_seconds` with the working key, and with the recovery key and `--full` | 9 | |
+| Time to get the keys, roughly | 9 | |
+
 | Condition of O1 | Shown by step | Result |
 |---|---|---|
 | Failure tests pass | Done before with synthetic data (E-018) | Met |
-| Both real keys, from where they are kept, open a backup, also with `age` | 7, 8, 9 | |
-| A backup on an external disk, verified after reconnecting it | 4, 5, 6 | |
-| A complete restore from that disk, with the time measured | 8, `recovery_seconds` | |
+| Both real keys, from where they are kept, open a backup, also with `age` | 8, 9, 10 | |
+| A backup on an external disk, verified after reconnecting it | 5, 6, 7 | |
+| A complete restore from that disk, with the time measured | 9, `recovery_seconds` | |
 
 ## If something goes wrong
 
 | Message or event | What it means |
 |---|---|
 | `is on the same drive as the data, so it is not external` | Wrong drive letter |
-| `This key does not belong to this folder` | A public key was exchanged or mistyped in step 3. Prepare new folders |
-| `This is not a private key of the classic kind` in step 7 | A typing error. The key contains a checksum, so it is always noticed |
-| `was changed or damaged` in step 6 | The copy is bad, which is what the step is for. Keep the output and tell me |
+| `This key does not belong to this folder` | A public key was exchanged or mistyped in step 4. Prepare new folders |
+| `This is not a private key of the classic kind` | A typing error, or more than the one line was pasted. The key contains a checksum, so a mistake is noticed |
+| `The term 'AGE-SECRET-KEY-...' is not recognized` | The key was pasted into the command line and is now readable on the screen. Close the window and do not use this key: start again with step 3, new keys and new folders |
+| The drill fails with `connection timeout expired` | This says nothing about the backup. Check that the laptop is plugged in and idle, note both, and run the step again. Tell me, also if the second run passes: the cause is not proven (E-025) |
+| `was changed or damaged` in step 7 | The copy is bad, which is what the step is for. Keep the output and tell me |
 | The drill fails or is interrupted | Run it again. It first removes what is left |
 
 Messages about problems in the backup table of the [runbook](runbook.md#regularly) apply too.

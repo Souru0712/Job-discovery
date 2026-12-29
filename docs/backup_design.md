@@ -163,11 +163,11 @@ This finds accidents. It is no protection against someone who changes a backup o
 Carried out by the user in their own terminal. Real keys are never shown to an assistant or pasted into a chat.
 
 1. `engine backup keys create` twice, with the output on a removable stick.
-2. Working key: into the password manager. Recovery key: printed, or on a separate stick that is not kept with the backup disk.
+2. Working key: into the password manager, only the line that starts with `AGE-SECRET-KEY-`. Recovery key: the same line on paper, or on a separate stick that is not kept with the backup disk. Then unplug the stick of step 1.
 3. `engine backup init` with both public keys, then `create`.
-4. Delete the key files from the stick that stays at the computer, and make sure that none is on this computer or the backup disk.
-5. **Test:** fetch each key from where it is kept and run `engine backup keys check`. Then open one file with the official `age` program ([runbook](runbook.md#open-a-backup-without-this-project)).
-6. Repeat step 5 every six months (assumption).
+4. **Test:** fetch each key from where it is kept and run `engine backup keys check`. Then open one file with the official `age` program ([runbook](runbook.md#open-a-backup-without-this-project)).
+5. Only then delete the key files from the stick, and make sure that none is on this computer or the backup disk. Deleting does not erase them, so keep the stick safe.
+6. Repeat step 4 every six months (assumption).
 
 The key format contains a checksum, so a typing error when entering it from paper is noticed. What happens when keys are lost is in [ADR-016](decisions/ADR-016-backup-and-restore.md#encryption-and-keys).
 
@@ -219,16 +219,20 @@ Observed on this computer on 2026-12-27:
 
 **After a killed drill**, volume and folder stay until the next drill starts and removes them. To do it at once, see the [runbook](runbook.md#remove-decrypted-data).
 
-**What protects these places when the computer is off:** all of them are on `C:`. Windows reports that BitLocker protection is on for `C:`. This came from the Explorer property of the drive, because `manage-bde` needs administrator rights. It helps if the switched-off computer or its disk is stolen. It does **not** help against programs of the signed-in account, other administrators, or whoever has the BitLocker recovery key.
+**What protects these places when the computer is off:** all of them are on `C:`. Windows reports that BitLocker protection is on for `C:`. This came from the Explorer property of the drive, because `manage-bde` needs administrator rights, so it is **not confirmed yet**. It helps if the switched-off computer or its disk is stolen. It does **not** help against programs of the signed-in account, other administrators, or whoever has the BitLocker recovery key.
 
 **To be reviewed before O4 closes**
 
-| # | Question | Who |
-|---|---|---|
-| 1 | Does `manage-bde -status C:`, run as administrator, show "Protection On" and a fully encrypted disk? | You |
-| 2 | Where is the BitLocker recovery key kept, and who else can reach it? | You |
-| 3 | Should the drill's database live only in memory (`tmpfs`)? Then rows would not reach the Docker disk file. It needs memory for the whole database, changes the approved separate volume, and is **not tested** | Decision after a test |
-| 4 | Are programs of the same Windows account, page file and swap file accepted as remaining risks? | You |
+The answers come from the review of 2026-12-27. They count as decided when you confirm them.
+
+| # | Question | Answer of the review | Still open |
+|---|---|---|---|
+| 1 | Does `manage-bde -status C:`, run as administrator, show "Protection On" and 100% encrypted? | Verify it, do not assume it | A recorded [step](external_disk_exercise.md#steps) of the exercise, by you |
+| 2 | Where is the BitLocker recovery key kept, and who else can reach it? | Away from the computer: password manager, and an offline copy | You check where it is today |
+| 3 | Should the drill's database live only in memory (`tmpfs`)? It needs memory for the whole database and changes the approved separate volume | **Not approved** without a test | Is it practical, and does it keep rows off the disk? Linux can move `tmpfs` to its swap file, and Windows the memory of Docker to its page file, so probably not by itself. **Not tested** |
+| 4 | Are page file, swap file, Docker volume and programs of the same Windows account accepted as remaining risks? | The first three only once their storage is confirmed as encrypted | Your decision after question 1. Encryption does not help against programs of the same account |
+
+All storage of question 4 was on `C:` when checked on 2026-12-27: page file, Docker's disk file and `%TEMP%`. Deleting a file, a volume or a key is not secure erasure: the data stays until it is overwritten.
 
 ## Security
 

@@ -38,8 +38,8 @@ A dated record of what was decided, what was measured, and what changed as a res
 | [013](decisions/ADR-013-versioned-evaluation-inputs.md) | Separate versions for profile, preferences and scoring | Constraint tests, E-008 |
 | [014](decisions/ADR-014-local-infrastructure.md) | One pinned container, four logins | Privilege tests, E-007, E-011 |
 | [015](decisions/ADR-015-csv-import-and-bulk-load.md) | Strict CSV import, loaded as one set | Property tests, E-013 |
-| [016](decisions/ADR-016-backup-and-restore.md) | Encrypted backups, proven by an isolated restore | E-016 to E-020, E-022 to E-025 |
-| [017](decisions/ADR-017-backup-authenticity.md) | Signed backups. Proposed, not built | E-021, feasibility only |
+| [016](decisions/ADR-016-backup-and-restore.md) | Encrypted backups, proven by an isolated restore | E-016 to E-020, E-022 to E-026 |
+| [017](decisions/ADR-017-backup-authenticity.md) | Signed backups. Design approved, not built | E-021, feasibility only |
 
 ## Log
 
@@ -448,3 +448,43 @@ None of these took longer than 5 s, so the failure itself was not seen again. Th
 **After both changes (E-024, E-025):** all 466 tests pass, also with the other suites running next to them. All 832 cases of the backup and 655 of imports and recovery kept every rule, and all 63 broken rules were caught.
 **Trade-off:** if the server of the drill does not answer at all, the drill says so later.
 **Not measured:** a computer under even higher load. A drill that reports `connection timeout expired` says nothing about the backup and should be repeated.
+
+**Added on 2026-12-29: potential contributing factors, not an explanation.** The run of all checks on the commit with this fix took 837 s on 2026-12-27, with nothing else of this project running. E-018 had 241 and 327 s, with 454 instead of 466 tests. Read right after the slow run:
+
+| Observed | Value |
+|---|---|
+| Power | On battery at 38%, mode "High efficiency" |
+| Free memory | 2.0 of 13.8 GB |
+| Processor load | 28% |
+| Time until the server answers, 34 connections | Median 0.26 s, slowest 0.30 s |
+
+Each of the first three could slow the computer down, and a slow computer would fit the timeout. This does not make them the cause: power and memory were not recorded when the drill failed, the factors were seen only together, and connections were fast in the same state. **The root cause remains unproven.** Finding it needs runs in which one factor changes at a time; none were made. From now on, power source and mode are recorded with times, first in the external disk exercise.
+
+**Also added on 2026-12-29: it happened again, without the extra process.** Three runs of all 466 tests on this day, with the same code, on battery and in the mode "High efficiency":
+
+| Run | Total | Unit tests alone | Result |
+|---|---|---|---|
+| 1, in two parts side by side | 560 s | 25 s | All pass |
+| 2, in two parts side by side | 718 s | 124 s | 21 tests not started, 2 failed |
+| 3, in one piece, started when no tests of another project were running | 436 s | 19 s | All pass |
+
+- **21 tests not started:** a *direct* connection to the main server took more than 5 s. Starting a process in the container is therefore not the whole explanation given above.
+- **One failed:** a drill that the test kills on purpose had not got that far within the 90 s the test allows.
+- **One failed:** the drill reported that a container had changed which is not its own. It can have been the container of the drill just before, whose `docker compose` may have gone on after the test gave up. The drill lists its own containers first and all containers second, so one that appears in between counts as foreign. This follows from the code and was not reproduced. It would be a false alarm, not a missed problem.
+
+The unit tests use neither Docker nor PostgreSQL and took five times as long in run 2, so the whole computer was slow. **What slowed it is not known**, because load was not recorded in that run. Battery and power mode were the same in the runs that passed, so they are not enough on their own. In run 3 a direct connection was timed every 2 to 3 s: 201 connections, slowest 0.11 s, with the processor at up to 100%. A processor kept busy by these tests alone does not explain it either. No limit was changed because of this.
+
+### E-026 · 2026-12-29 · The exercise must use the stored keys, not the files they came from
+**Problem, found in the review of 2026-12-27:** the restore commands of the [exercise](external_disk_exercise.md) read the key files that an earlier step had just written. They would have passed with a wrong entry in the password manager or a mistake on paper, which is exactly what has to be found out.
+**Change:** the key stick is unplugged once the keys are stored, and every later step asks for the key. Encryption of `C:` and the power mode are recorded first. No code changed, because the drill already asked for the key when no file is named.
+**Tried** with throwaway keys and the synthetic system. The key files had been moved away, and a script typed the keys into a real PowerShell 5.1 window and read its screen:
+
+| Case | Result |
+|---|---|
+| `keys check` with each key | Opens the backup. The key is not on the screen |
+| Restore with the recovery key, on 2026-12-27 | Equal to the original, 28.6 s, on battery at 8% and in the mode "High efficiency". E-022 had 11.4 s, with unknown power settings and before `batch recover` was added to the drill (E-024). One run each, so this shows no cause |
+| Manifest opened with `age` 1.4.0, key handed over by PowerShell | Opens. Only stars on the screen |
+| The whole key file pasted instead of its one line | **The key was readable on the screen.** The first line answered the question, and PowerShell ran the others as commands. Its history file did not contain the key, but did contain a harmless line typed before |
+
+**Result:** the instructions now say to store only the one line, and what to do if a key was shown.
+**Not shown:** real keys, a password manager, paper, a stick, an external disk, the output of `manage-bde`, and `--full` with a typed key. This supports the corrected way of entering a key. It does not show that the user's own password manager, paper copy or external disk works. O1 stays open.

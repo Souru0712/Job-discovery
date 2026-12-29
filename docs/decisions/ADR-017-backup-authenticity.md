@@ -1,6 +1,8 @@
 # ADR-017: Signed backups, checked before anything is decrypted
 
-Status: **proposed, not built** · 2026-12-27 · Requirements: N7, O3
+Status: **design approved, revision 2, not built** · 2026-12-29 · Requirements: N7, O3
+
+Reviewed on 2026-12-27: four of the five [decisions](../external_disk_exercise.md#decide-first) as proposed, the storage of the signing key [changed](#changes-from-revision-1). All five were approved by the user on 2026-12-29. This approves the design; O3 stays open until it is built and the [validation](#validation) has passed.
 
 Until this is built and tested, a backup shows that it is undamaged, but not who made it. Real backups are therefore not trusted yet: O3 stays open.
 
@@ -14,7 +16,8 @@ A forged backup could contain false data, or SQL that runs during the restore. T
 - The check works on an empty computer, and without this project.
 - Creating a backup still needs no secret.
 - Losing the signing key never makes a backup unreadable.
-- Nothing in the backup folder can decide which signer is right.
+- Nothing in the backup folder can decide which signer is right. **A signature proves the origin only to someone who already trusts the public signing key.**
+- Losing one storage medium does not end the ability to sign.
 
 ## Alternatives
 
@@ -62,24 +65,41 @@ A restore refuses a backup without a valid signature, before a server is started
 
 **Which signer is right** comes from outside the backup folder: from `ENGINE_BACKUP_SIGNER` in `.env`, or typed in on a new computer. A public key that lies next to the backup is ignored, because whoever forges the backup would exchange it too.
 
+### Trust in the public key
+The whole check rests on this one value, so it is fixed when the key is created and never learned from a backup:
+1. You create the key pair in your own terminal and write the public key into `.env`, into the password manager and onto the printed sheet.
+2. On a new computer `.env` is missing. Type the public key in from the sheet and compare it with the password manager. If they differ, trust no backup until you know why.
+3. A new or second public key is added only by you, never because a check asks for it.
+
+Whoever can change `.env` can also change who is trusted. That is someone who controls this Windows account, see [below](#what-a-signature-does-not-show).
+
 ### Signing key: storage, separation, recovery
 
 | Key | Used for | Where | Never |
 |---|---|---|---|
-| Signing key, private | Signing | One file with a passphrase, on the removable key stick. Passphrase in the password manager | On the backup disk, in the project, in `.env`, in a chat; without a passphrase |
+| Signing key, private | Signing | One file with a passphrase, on a removable stick | On the backup disk, in the project, in `.env`, in a chat; without a passphrase |
+| **Recovery copy** of the signing key | Signing, if the first file is lost | The same file with the same passphrase, on a second medium in another place. Used once after it was made, to show that it works | The same as above, and not together with the passphrase or the printed recovery key |
+| Passphrase | Opening either file | Password manager | Next to one of the files |
 | Signing key, public | Checking | `.env`, password manager, and printed on the same sheet as the recovery key | Taken from a backup folder |
 | Working and recovery key (`age`) | Decrypting | As in [ADR-016](ADR-016-backup-and-restore.md#encryption-and-keys) | Used for signing |
 
-The keys are separate because their risks are opposite. A lost decryption key can make every backup unreadable, so there are two of them. A lost signing key can simply be replaced, so a second copy would only be one more thing to steal.
+Signing and decryption keys are never the same and are not kept together, so that one theft does not allow both reading and forging.
+
+**What the recovery copy is for.** Checking a signature needs only the public key, so old backups stay provable even if the private key is lost for good. What the copy saves is the change to a new key: without it, a new public key would have to replace the old one in `.env`, in the password manager and on paper, right after a loss, when a mistake is most likely. The price is a second file that can be stolen, which the passphrase limits.
+
+**What must never be lost is the public key.** Without a trusted copy of it no signature can be checked, however many copies of the private key exist. That is why it has three places.
 
 | Event | Consequence | Action |
 |---|---|---|
-| Private signing key or passphrase is lost | No new signatures. Old ones stay valid | Create a new key and add its public part. No recovery is needed |
-| Public signing key is lost | On a new computer, the origin cannot be shown | Read it from the password manager or from the printed sheet. Compare both |
-| Signing key is stolen | **All** its signatures are worthless, also old ones, because a signature does not prove when it was made | Remove it from the settings. Compare the backups with the running database, sign the good ones with a new key, delete the rest by hand |
+| One file of the private signing key is lost | None. Signing and checking still work | Make a new copy from the other file, and use it once. If the file may have been found by someone, treat it as stolen |
+| Both files, or the passphrase, are lost | No new signatures. Old ones can still be checked | Create a new key and add its public part. Keep the old public key as long as old backups are needed |
+| One place of the public signing key is lost | None | Read it from another place and write it down again |
+| Every trusted copy of the public signing key is lost | **The origin of old backups can no longer be shown** | If a private file and the passphrase exist, `ssh-keygen -y` returns the public key. Never take it from a backup |
+| Signing key or its copy is stolen, and the passphrase may be known | **All** its signatures are worthless, also old ones, because a signature does not prove when it was made | Remove it from the settings. Compare the backups with the running database, sign the good ones with a new key, delete the rest by hand |
 | Planned change of key | None | Both public keys are accepted until no backup with the old signature is needed |
 
 ## What a signature does not show
+- **That you made it, if the public key came from the wrong place.** It shows that the holder of a certain key signed. That this is your key has to be known before.
 - **That a backup is the newest one.** An older genuine backup in place of the newest has a valid signature. Before a restore, the command shows ID and age, and a person compares them. A deleted backup is not noticed either.
 - **That the recorded states are true.** `events/` is not signed. Only checks that were just run count.
 - **That the content is right.** Whoever controls this Windows account while the passphrase is typed can have anything signed, and can also change the database itself.
@@ -90,7 +110,7 @@ The index already holds the hash of everything, so authenticity costs one small 
 ## Trade-offs
 - Each backup needs a person with key and passphrase. A schedule can create backups but not trusted ones.
 - Restoring an unsigned backup is impossible, also in an emergency. The [manual way](../runbook.md#open-a-backup-without-this-project) with `age` and `pg_restore` remains, at one's own risk.
-- One more secret to keep, and one more line on the printed sheet.
+- One more secret to keep in two places, a passphrase, and one more line on the printed sheet.
 
 ## Validation
 **Done (E-021):** `ssh-keygen` of this computer signs and checks an index with throwaway keys, and refused five kinds of wrong input. This shows that the approach works, not that backups are protected.
@@ -100,9 +120,18 @@ The index already holds the hash of everything, so authenticity costs one small 
 2. A file exchanged between check and use is noticed.
 3. The failure injection and mutation checks of ADR-016 cover `sign` as well.
 4. The user signs a backup with their own key, and it is checked on the external disk with the public key from the printed sheet.
+5. The user signs with the recovery copy, fetched from where it is kept, and the same public key accepts it.
 
 ## Reconsider when
 Backups must be signed without a person, which needs a key in hardware or on another machine; or `age` itself can prove the sender.
 
 ## In an interview
-"Encryption with a public key answers who can read a backup, not who wrote it. I sign the index that holds every hash, and check it before the first byte is decrypted. The signing key needs no copy, because losing it costs nothing but a new key."
+"Encryption with a public key answers who can read a backup, not who wrote it. I sign the index that holds every hash, and check it before the first byte is decrypted. The check is only as good as the public key it starts from, so that key never comes from the backup itself."
+
+## Changes from revision 1
+
+| Point | Revision 1 | Now | Reason |
+|---|---|---|---|
+| Copy of the signing key | None. A lost key is replaced | A protected recovery copy in another place, tested once | Review of 2026-12-27: no key without a way to recover it |
+| Reason for the copy | | Keeping the same signer after a loss. Not needed for checking old backups, which takes only the public key | Clarified while revising |
+| Trust in the public key | One paragraph | An own section and a requirement | Review of 2026-12-27: a signature means nothing without a public key that is trusted before |

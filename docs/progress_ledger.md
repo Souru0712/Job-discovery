@@ -1,6 +1,6 @@
 # Progress ledger
 
-## Status on 2026-12-27: external disk exercise prepared. Next: you carry it out with your own keys
+## Status on 2026-12-29: external disk exercise prepared and corrected. Next: you carry it out with your own keys
 
 | Phase | State |
 |---|---|
@@ -17,8 +17,8 @@
 |---|---|---|---|
 | O1 | Backup and restore of PostgreSQL and Bronze: encrypted, on an external disk, and proven by a restore | Any real application data is entered | **Open**, see below. The computer went off unexpectedly twice within a week (E-015) |
 | O2 | After a restart of the computer the database is available again without help, with its data | Scheduled runs (Phase 6) | **Open**, see below |
-| O3 | The origin of a backup can be proven | A real backup is trusted | **Open.** Signed backups are designed ([ADR-017](decisions/ADR-017-backup-authenticity.md), for your review), not built |
-| O4 | The protection of decrypted and stored personal data on this computer is reviewed | Any real personal data is entered or restored | **Open.** Places, protection and four questions are [listed](backup_design.md#decrypted-data-in-a-drill). The main database is affected too |
+| O3 | The origin of a backup can be proven | A real backup is trusted | **Open.** Signed backups are designed ([ADR-017](decisions/ADR-017-backup-authenticity.md), revision 2) and the design was approved on 2026-12-29. **Not built**, and nothing of its validation is done |
+| O4 | The protection of decrypted and stored personal data on this computer is reviewed | Any real personal data is entered or restored | **Open.** Places, protection and four questions with the answers of the review are [listed](backup_design.md#decrypted-data-in-a-drill). Missing: your BitLocker check, the place of its recovery key, a test of a drill in memory only, and your decision about the remaining risks. The main database is affected too |
 | O5 | The main container survives the end of a foreign process | Scheduled runs (Phase 6); recommended now | **Open.** Reproduced in the drill, and prevented there by `init: true` (E-020). `compose.yaml` is unchanged, because that needs your approval and a restart of the container |
 | O6 | A restored database can be made the current one, in a reviewed way | **Not decided.** Recommended: before the first real application data, because until then no tested way back exists after a loss | **Open.** Not designed. Until 2026-12-27 this was part of O1; you separated it, because it needs its own design and approval |
 
@@ -77,10 +77,10 @@ O2 has two parts, and evidence for one says nothing about the other:
 | `pipeline_metrics`, `data_quality_results` | Nothing writes to them | 7 |
 
 **Test results, 2026-12-27, in Docker**
-- 466 tests pass: 140 unit, 295 integration, 31 failure injection. Eight more run only in the complete sweep below. Lint, format and type checks pass. Run in two parts this time. In one piece, `python -m tools.run_checks` took 241 and 327 s with 454 tests (E-018).
+- 466 tests pass: 140 unit, 295 integration, 31 failure injection. Eight more run only in the complete sweep below. Lint, format and type checks pass. In one piece, `python -m tools.run_checks` took 241 and 327 s with 454 tests (E-018), and 837 and 436 s with 466 tests on battery (E-025). One run on 2026-12-29 failed on a slow computer; the runs before and after it passed with the same code (E-025).
 - Every step interrupted: 832 of 832 cases for the backup and 655 of 655 for imports kept all rules, again after the last change to the drill (E-025), and so did 20 kills at random moments (E-012, E-018).
 - 63 safety rules broken on purpose, 38 of them for the backup: all caught, unchanged copies passed (E-018, E-023, E-025).
-- The external disk exercise was rehearsed with throwaway keys and a second folder on the internal disk (E-022). That is no evidence for O1.
+- The external disk exercise was rehearsed with throwaway keys and a second folder on the internal disk (E-022), and the steps with typed keys again after their correction (E-026). That is no evidence for O1, and says nothing about the user's own password manager, paper copy or external disk.
 - PostgreSQL killed while loading 50,000 records: completed from Bronze (E-015).
 
 **Known issues**
@@ -88,7 +88,7 @@ O2 has two parts, and evidence for one says nothing about the other:
 - A backup could be forged by anyone who can write to its disk, and nothing would notice (O3).
 - The main container has no init process (O5). Until then: never run several processes in one `docker exec` there. The project itself starts only single ones, which did no harm in the test (E-020).
 - Two old swap files of Docker's Linux system from before the last start of the computer are in `%TEMP%`. They may contain parts of its memory (O4). They were not touched.
-- **One drill failed because a connection took more than 5 s, and the root cause is not proven** (E-025). Load is the likely explanation: connections got slower under load, but none of those measured took more than 3.9 s. The drill now allows 30 s, which makes the failure less likely and does not explain it.
+- **One drill failed because a connection took more than 5 s, and the root cause is not proven** (E-025). Load is the likely explanation: connections got slower under load, but none of those measured took more than 3.9 s. Battery operation, the power mode "High efficiency" and little free memory are potential contributing factors, seen later and not during the failure. On 2026-12-29 a direct connection to the main server timed out too, in one of three runs of all tests, while the whole computer was slow for an unknown reason. The drill now allows 30 s, which makes the failure less likely and does not explain it.
 - One locked package, `dbt-core-experimental-parser`, exists only as source, so installing it runs its build code (E-019).
 - No source is registered, and nothing was imported into the project's database. Importing needs your own permission assessment for `csv:manual`.
 - A batch is held in memory: 318 MB at 10,000 synthetic records. Larger imports are estimated only, and real adverts are longer (E-013).
@@ -97,7 +97,7 @@ O2 has two parts, and evidence for one says nothing about the other:
 - Server settings are PostgreSQL's defaults. Tuning waits for real workloads in Phase 7.
 - Docker Desktop fails when started from inside the Claude desktop app (E-005).
 
-**Next step:** you review O3 and O4, then carry out the [external disk exercise](external_disk_exercise.md) with your own keys. It uses the synthetic system, which exists and is filled. Activation (O6), automatic backups and external sources (3b) are not started.
+**Next step:** you carry out the [external disk exercise](external_disk_exercise.md) with your own keys, only with the laptop plugged in and after its first step, the BitLocker check, has passed. Its result also answers the first question of O4; the others remain. The exercise uses the synthetic system, which exists and is filled. Real application data stays out until O1, O3 and O4 are closed. Activation (O6), automatic backups and external sources (3b) are not started.
 
 ## Environment
 
