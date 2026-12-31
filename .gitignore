@@ -2,6 +2,7 @@
 .env
 config/profile.yaml
 config/preferences.yaml
+/local/
 
 # Generated data
 data/

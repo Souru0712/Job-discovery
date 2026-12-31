@@ -9,6 +9,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install --require-hashes -r requirements.lock
 .venv\Scripts\python -m pip install --no-deps -e .
 .venv\Scripts\python -m tools.create_env
+git config core.hooksPath .githooks
 docker compose up -d --wait
 .venv\Scripts\engine db bootstrap
 .venv\Scripts\engine db migrate
@@ -19,6 +20,7 @@ docker compose up -d --wait
 |---|---|
 | `requirements.lock` | The exact tested versions, verified by hash. The lock is for Python 3.12 on Windows |
 | `create_env` | `.env` with random passwords. An existing file is never overwritten |
+| `core.hooksPath` | Every push is [checked](#push-to-github) first. Git does not copy this setting, so each clone needs it |
 | `db bootstrap` | Logins and an empty database |
 | `db migrate` | Tables, triggers and privileges |
 | `db check` | Exit code 0 when connection, revision and privileges are right |
@@ -51,6 +53,21 @@ Installing the packages took 6 minutes here; the rest takes under a minute. Ever
 The container starts together with Docker (`restart: unless-stopped`), unless you stopped it yourself. **Docker Desktop itself does not start:** its setting is off on this computer. Start it from the Start menu, then run `.venv\Scripts\engine db check --wait 60`.
 
 To have it start by itself, switch on **Settings > General > Start Docker Desktop when you sign in to your computer**. It then starts after you sign in, not before. This has not been tested here yet (O2 in the [progress ledger](progress_ledger.md)).
+
+## Push to GitHub
+
+`git push` first starts `tools/check_push.py`, which takes a few seconds and needs the internet. It stops the push if
+
+| Message | Action |
+|---|---|
+| `... is public` | Make the repository private on GitHub, under **Settings > Danger Zone > Change visibility**. The documents describe the protection of this computer |
+| `contains a password, a private key or an access token` | Change that password or key now; it counts as known. It is in the history, so deleting it in a new commit does not help. A commit that was never pushed can still be taken back |
+| `is a file that .gitignore keeps out of Git` | The same: take back the commit that added it |
+| `not known`, `could not be asked`, `could not be searched` | The check could not be made, so nothing was sent. Try again |
+
+It searches everything the pushed commits contain, also what was deleted later, for the current passwords and for the usual forms of keys. **It does not recognize private text**, such as a note about how this computer is protected. Such notes belong into the folder `local`, which Git ignores. Read `git diff --staged` before a commit.
+
+The check runs on this computer, so it helps against mistakes and not against somebody who wants to avoid it. It does not notice that a repository is made public later.
 
 ## Backup
 

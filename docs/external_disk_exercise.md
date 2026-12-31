@@ -79,7 +79,7 @@ manage-bde -status C:
 | `Percentage Encrypted` | `100.0%` |
 | `Protection Status` | `Protection On` |
 
-Write the three values into the [result](#result), also if they are not as needed. **If one is not, stop here:** in the next steps your real keys pass through the memory of this computer, and Windows can write memory to its page file on `C:`. With `Used Space Only Encrypted`, everything written since then is encrypted, but remains of older deleted files may not be. That is fine here and has to be considered for O4.
+Write the three values into your [local result file](#result), also if they are not as needed. **If one is not, stop here:** in the next steps your real keys pass through the memory of this computer, and Windows can write memory to its page file on `C:`. With `Used Space Only Encrypted`, everything written since then is encrypted, but remains of older deleted files may not be. That is fine here and has to be considered for O4.
 
 This output contains no secret. The output of `manage-bde -protectors -get` does: it shows the recovery key, so never send that.
 
@@ -196,17 +196,19 @@ Remove-Item "$env:TEMP\synthetic-manifest.json"
 
 ## Result
 
-To be filled in when it has been carried out. Until then nothing on this page is evidence.
+**Your values do not belong on this page.** They describe the protection of this computer and where your keys are, and this page is uploaded with the project. Write them into `local\external_disk_exercise_result.md`. Git ignores that folder, and a backup does not contain it either.
 
-| To record | Step | Value |
-|---|---|---|
-| Date | | |
-| BitLocker on `C:`: conversion status, percentage, protection status | 1 | |
-| Plugged in, and power mode | 1 | |
-| Key stick unplugged (`Test-Path` gave `False`) | 3 | |
-| Where each key came from: only the kind of place, such as "password manager" | 8, 9, 10 | |
-| `recovery_seconds` with the working key, and with the recovery key and `--full` | 9 | |
-| Time to get the keys, roughly | 9 | |
+| To record | Step |
+|---|---|
+| Date | |
+| BitLocker on `C:`: conversion status, percentage, protection status | 1 |
+| Plugged in, and power mode | 1 |
+| Key stick unplugged (`Test-Path` gave `False`) | 3 |
+| Where each key came from: only the kind of place, such as "password manager" | 8, 9, 10 |
+| `recovery_seconds` with the working key, and with the recovery key and `--full` | 9 |
+| Time to get the keys, roughly | 9 |
+
+Here, only the outcome is noted once the exercise has been carried out: met or not met, and `recovery_seconds`. Until then nothing on this page is evidence.
 
 | Condition of O1 | Shown by step | Result |
 |---|---|---|

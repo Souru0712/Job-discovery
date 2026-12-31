@@ -13,6 +13,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install --require-hashes -r requirements.lock
 .venv\Scripts\python -m pip install --no-deps -e .
 .venv\Scripts\python -m tools.create_env
+git config core.hooksPath .githooks
 docker compose up -d --wait
 .venv\Scripts\engine db bootstrap
 .venv\Scripts\engine db migrate
@@ -35,7 +36,7 @@ Then see [importing jobs from a CSV file](docs/csv_import.md).
 | `migrations/sql` | The schema and privileges, as plain SQL |
 | `config` | Scoring weights, and sample preferences and profile |
 | `tests` | Unit, integration, failure-injection and performance tests |
-| `tools` | Environment file, generated documents, all checks, persistence check, mutation check, restore drill |
+| `tools` | Environment file, generated documents, all checks, check before a push, persistence check, mutation check, restore drill |
 
 ## Documentation
 

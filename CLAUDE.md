@@ -12,6 +12,11 @@ Current phase and open issues: `docs/progress_ledger.md`. Do not start a phase b
 - No real application data before O1, O3 and O4 in the ledger are closed. Drills use synthetic data until then, from the separate system of `tools/backup_test.py`. Never put synthetic records into `automation_engine`. Try things in a `temporary_database()`.
 - Never log payloads, notes, salary targets or resume paths.
 
+## Publishing
+- This repository stays private. `.githooks/pre-push` stops a push to a public one, and one that contains a password, a private key or an ignored file. Never bypass it (`--no-verify`, another `core.hooksPath`), not even to finish a task: tell the user what it found.
+- Findings about this computer's protection and the user's own values go into `local/`, which Git ignores: BitLocker status, where keys are kept, where decrypted data was left, results of the user's exercises. In tracked files write only the rule and "met" or "not met". The check cannot recognize such text, so read the staged diff for it.
+- A public version is a separate repository with a fresh history, made only when the user asks and has approved its content.
+
 ## When changing things
 - Schema: add a migration, never edit an applied one. Steps are in `docs/runbook.md`.
 - Before finishing: `.venv/Scripts/python -m tools.run_checks`.

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stops a push that would publish something private. Switch it on once per clone: git config core.hooksPath .githooks
+python=.venv/Scripts/python.exe
+if [ ! -x "$python" ]; then
+    echo "Push stopped. The check needs $python. Set up the project first, see docs/runbook.md" >&2
+    exit 1
+fi
+exec "$python" -m tools.check_push "$2"
