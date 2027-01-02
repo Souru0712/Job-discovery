@@ -79,7 +79,7 @@ O2 has two parts, and evidence for one says nothing about the other:
 | `pipeline_metrics`, `data_quality_results` | Nothing writes to them | 7 |
 
 **Test results, 2026-12-27, in Docker**
-- Added on 2026-12-31: 23 unit tests of the check before a push, so 489 in total. The 163 unit tests, lint, format and type checks passed on that day. Docker was not running, so the other 326 were not repeated; they last passed on 2026-12-29, and nothing they test was changed.
+- Added until 2027-01-01: 28 unit tests of the check before a push, so 494 in total. The 168 unit tests, lint, format and type checks passed on that day. Docker was not running, so the other 326 were not repeated; they last passed on 2026-12-29, and nothing they test was changed.
 - 466 tests pass: 140 unit, 295 integration, 31 failure injection. Eight more run only in the complete sweep below. Lint, format and type checks pass. In one piece, `python -m tools.run_checks` took 241 and 327 s with 454 tests (E-018), and 837 and 436 s with 466 tests on battery (E-025). One run on 2026-12-29 failed on a slow computer; the runs before and after it passed with the same code (E-025).
 - Every step interrupted: 832 of 832 cases for the backup and 655 of 655 for imports kept all rules, again after the last change to the drill (E-025), and so did 20 kills at random moments (E-012, E-018).
 - 63 safety rules broken on purpose, 38 of them for the backup: all caught, unchanged copies passed (E-018, E-023, E-025).
@@ -88,7 +88,7 @@ O2 has two parts, and evidence for one says nothing about the other:
 
 **Known issues**
 - **No real backup exists** (O1). The database lives in one Docker volume and the Bronze files in one folder, both on one disk.
-- The documents in Git describe open gaps in the protection of the computer (O3, O4), also in old versions. The repository must therefore stay private (E-027).
+- The documents in Git describe open gaps in the protection of the computer (O3, O4), also in old versions. The repository is public by your decision (E-028), so anyone can read them. They contain no password, key or application data.
 - A backup could be forged by anyone who can write to its disk, and nothing would notice (O3).
 - The main container has no init process (O5). Until then: never run several processes in one `docker exec` there. The project itself starts only single ones, which did no harm in the test (E-020).
 - Two old swap files of Docker's Linux system from before the last start of the computer are in `%TEMP%`. They may contain parts of its memory (O4). They were not touched.

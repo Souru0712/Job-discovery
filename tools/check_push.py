@@ -1,7 +1,7 @@
 """Stop a push that would publish something private. Started by .githooks/pre-push: python -m tools.check_push <address>
 
 Git writes one line per branch or tag to stdin: local name, local commit, remote name, remote commit. Whatever cannot be
-checked counts as private, so the push is stopped.
+checked stops the push.
 """
 from __future__ import annotations
 
@@ -19,14 +19,17 @@ from automation_engine.core.settings import PROJECT_ROOT, get_settings
 from tools import backup_test
 
 GITHUB = re.compile(r"(?:https://(?:[^@/]+@)?|(?:ssh://)?git@)github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?")
+PUBLIC_ON_PURPOSE = {"souru0712/job-discovery"}  # decided by the user (E-028); nothing is added here without such a decision
 OTHER_KEYS = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{36}|\bgithub_pat_\w{50}|\bAKIA[0-9A-Z]{16}\b|\bsk-ant-[\w-]{20}")
 
 
 def refuse_public(address: str) -> None:
-    """Accept only a repository that GitHub does not show to a visitor who is not signed in."""
+    """Accept only a repository that is public on purpose, or that GitHub does not show to a visitor who is not signed in."""
     if not (match := GITHUB.fullmatch(address)):  # the address can contain a password, so it is never repeated
         raise EngineError("This is not an address of GitHub, so it is not known whether others can read it")
     name = "/".join(match.groups())
+    if name.lower() in PUBLIC_ON_PURPOSE:
+        return
     try:
         status = httpx.get(f"https://api.github.com/repos/{name}", timeout=15, follow_redirects=True).status_code
     except httpx.HTTPError as error:

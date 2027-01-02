@@ -60,14 +60,14 @@ To have it start by itself, switch on **Settings > General > Start Docker Deskto
 
 | Message | Action |
 |---|---|
-| `... is public` | Make the repository private on GitHub, under **Settings > Danger Zone > Change visibility**. The documents describe the protection of this computer |
-| `contains a password, a private key or an access token` | Change that password or key now; it counts as known. It is in the history, so deleting it in a new commit does not help. A commit that was never pushed can still be taken back |
+| `... is public` | Only this project's own repository is public on purpose (E-028). Is the address right? If so, make that repository private on GitHub, under **Settings > Danger Zone > Change visibility** |
+| `contains a password, a private key or an access token` | If the commit was pushed before, change that password or key now: everyone can have read it. It is in the history, so deleting it in a new commit does not help. A commit that was never pushed can still be taken back |
 | `is a file that .gitignore keeps out of Git` | The same: take back the commit that added it |
 | `not known`, `could not be asked`, `could not be searched` | The check could not be made, so nothing was sent. Try again |
 
-It searches everything the pushed commits contain, also what was deleted later, for the current passwords and for the usual forms of keys. **It does not recognize private text**, such as a note about how this computer is protected. Such notes belong into the folder `local`, which Git ignores. Read `git diff --staged` before a commit.
+It searches everything the pushed commits contain, also what was deleted later, for the current passwords and for the usual forms of keys. **It does not recognize private text**, such as a note about how this computer is protected. Such notes belong into the folder `local`, which Git ignores. The repository is public, so read `git diff --staged` before every commit.
 
-The check runs on this computer, so it helps against mistakes and not against somebody who wants to avoid it. It does not notice that a repository is made public later.
+The check runs on this computer, so it helps against mistakes and not against somebody who wants to avoid it. It does not notice that a private repository is made public later.
 
 ## Backup
 

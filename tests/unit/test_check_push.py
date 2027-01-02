@@ -1,4 +1,4 @@
-"""A push must stop when the repository is public, when that is unknown, and when something private is anywhere in the commits."""
+"""A push must stop when the repository is public by accident, when that is unknown, and when something private is anywhere in the commits."""
 from __future__ import annotations
 
 import subprocess
@@ -78,6 +78,23 @@ def test_unknown_server_is_refused_without_repeating_the_address(github, capsys,
     asked = github(404)
     assert check_push.main(address, ["refs/heads/main 1234 refs/heads/main 0000"]) == 1
     assert not asked and "word" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("address", ["https://github.com/Souru0712/Job-discovery.git", "git@github.com:souru0712/job-discovery"])
+def test_repository_that_is_public_on_purpose_is_accepted_but_its_commits_are_searched(github, monkeypatch, capsys, address):
+    github(200)
+    searched = []
+    monkeypatch.setattr(check_push, "known_passwords", list)
+    monkeypatch.setattr(check_push, "find_private", lambda _, commits, __: searched.append(commits) or ["a.md contains a password"])
+    assert check_push.main(address, ["refs/heads/main 1234 refs/heads/main 0000"]) == 1
+    assert searched == [["1234"]] and "a.md contains a password" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name", ["Souru0712/Job-discovery-2", "Souru0712/other", "somebody/Job-discovery"])
+def test_other_public_repositories_are_still_refused(github, name):
+    github(200)
+    with pytest.raises(check_push.EngineError, match="Make it private first"):
+        check_push.refuse_public(f"https://github.com/{name}.git")
 
 
 def test_deleting_a_branch_on_the_server_needs_no_check(github):

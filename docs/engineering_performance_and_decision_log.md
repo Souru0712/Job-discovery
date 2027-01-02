@@ -495,3 +495,9 @@ The unit tests use neither Docker nor PostgreSQL and took five times as long in 
 **Built:** `tools/check_push.py`, started by `.githooks/pre-push`. It stops a push to a repository that a visitor can see, or if that is unknown, and commits with a password, a key or an ignored file, also if it was deleted later.
 **Tested:** 23 new tests, one of them with the real hook and a real `git push`. Ten rules were broken one at a time in a copy. At first two of them went unnoticed: one test accepted the wrong message, and one deleted the file in the newest commit, where it is still listed. Both tests were corrected, and then all ten were caught. On the real repository, which was public at that moment, the check stopped the push.
 **Limits:** it does not recognize private text, only secrets and ignored files. It runs only in clones where it was switched on. The old versions of the documents stay in the history, so a public version later needs a repository with a fresh history.
+
+### E-028 · 2027-01-01 · The repository stays public
+**Decided by the user:** the repository on GitHub stays public. This replaces the intention in E-027 to make it private.
+**Changed:** the check before a push accepts this one repository by name. It still searches every commit that is pushed there, and still refuses every other public or unknown repository. The rule in `CLAUDE.md` says that everything pushed is public.
+**Accepted with it:** documents and older commits describe the protection of one computer that is still incomplete. They contain no password, key or application data, and the databases accept connections from this computer only. New findings of this kind go into `local/`.
+**Tested:** five more tests: this repository is accepted and its commits are searched, and similar names are refused.

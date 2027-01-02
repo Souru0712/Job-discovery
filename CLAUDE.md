@@ -13,9 +13,9 @@ Current phase and open issues: `docs/progress_ledger.md`. Do not start a phase b
 - Never log payloads, notes, salary targets or resume paths.
 
 ## Publishing
-- This repository stays private. `.githooks/pre-push` stops a push to a public one, and one that contains a password, a private key or an ignored file. Never bypass it (`--no-verify`, another `core.hooksPath`), not even to finish a task: tell the user what it found.
+- **This repository is public**, by decision of the user (E-028). Whatever is pushed can be read and copied by anyone, for good. `.githooks/pre-push` stops a push that contains a password, a private key or an ignored file, and every push to another public repository. Never bypass it (`--no-verify`, another `core.hooksPath`), not even to finish a task: tell the user what it found.
 - Findings about this computer's protection and the user's own values go into `local/`, which Git ignores: BitLocker status, where keys are kept, where decrypted data was left, results of the user's exercises. In tracked files write only the rule and "met" or "not met". The check cannot recognize such text, so read the staged diff for it.
-- A public version is a separate repository with a fresh history, made only when the user asks and has approved its content.
+- Older documents and commits still describe the state of this computer. Add nothing to that. Rewriting published history needs the user's approval.
 
 ## When changing things
 - Schema: add a migration, never edit an applied one. Steps are in `docs/runbook.md`.
